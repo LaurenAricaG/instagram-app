@@ -1,0 +1,13 @@
+{
+  "name": "instagram-app",
+  "private": true,
+  "packageManager": "pnpm@12.18.0",
+  "scripts": {
+    "dev": "pnpm --parallel -r dev",
+    "dev:api": "pnpm --filter @instagram/api dev",
+    "dev:web": "pnpm --filter @instagram/web dev",
+    "build": "pnpm -r build",
+    "build:api": "pnpm --filter @instagram/api build",
+    "build:web": "pnpm --filter @instagram/web build"
+  }
+}
