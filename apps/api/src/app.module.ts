@@ -1,18 +1,22 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { HealthModule } from './health/health.module';
+import { PrismaModule } from './prisma/prisma.module';
+import { UsersModule } from './users/users.module';
 
 /**
  * Módulo raíz de la aplicación.
- * ConfigModule.forRoot({ isGlobal: true }) carga el archivo .env
- * y hace que ConfigService esté disponible en todos los módulos.
+ * ConfigModule y PrismaModule son globales: sus servicios quedan disponibles
+ * en toda la app sin reimportarlos en cada feature module.
  */
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    PrismaModule,
     HealthModule,
+    UsersModule,
   ],
 })
 export class AppModule {}

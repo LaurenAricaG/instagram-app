@@ -1,6 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { HealthService, HealthStatus } from './health.service';
+import {
+  DbHealthStatus,
+  HealthService,
+  HealthStatus,
+} from './health.service';
 
 /**
  * @Controller('health') define la ruta base de este controlador.
@@ -25,5 +29,20 @@ export class HealthController {
   })
   check(): HealthStatus {
     return this.healthService.getStatus();
+  }
+
+  /**
+   * @Get('db') atiende GET /api/health/db para verificar la conexión a Supabase.
+   */
+  @Get('db')
+  @ApiOperation({
+    summary: 'Verifica la conexión a PostgreSQL (Supabase) mediante Prisma',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Estado actual de la conexión a la base de datos.',
+  })
+  checkDatabase(): Promise<DbHealthStatus> {
+    return this.healthService.checkDatabase();
   }
 }

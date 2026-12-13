@@ -8,6 +8,10 @@
     "dev:web": "pnpm --filter @instagram/web dev",
     "build": "pnpm -r build",
     "build:api": "pnpm --filter @instagram/api build",
-    "build:web": "pnpm --filter @instagram/web build"
+    "build:web": "pnpm --filter @instagram/web build",
+    "db:generate": "pnpm --filter @instagram/api prisma:generate",
+    "db:migrate": "pnpm --filter @instagram/api prisma:migrate",
+    "db:push": "pnpm --filter @instagram/api prisma:push",
+    "db:studio": "pnpm --filter @instagram/api prisma:studio"
   }
 }
