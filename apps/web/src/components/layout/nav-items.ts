@@ -4,7 +4,7 @@ import {
   Home,
   PlusSquare,
   Search,
-  User,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -21,9 +21,49 @@ export interface AppNavItem {
  */
 export const APP_NAV_ITEMS: AppNavItem[] = [
   { id: 'home', label: 'Inicio', href: '/', icon: Home, mobileVisible: true },
-  { id: 'search', label: 'Buscar', href: '/?tab=search', icon: Search, mobileVisible: true },
-  { id: 'explore', label: 'Explorar', href: '/?tab=explore', icon: Compass, mobileVisible: true },
-  { id: 'create', label: 'Crear', href: '/?tab=create', icon: PlusSquare, mobileVisible: true },
-  { id: 'notifications', label: 'Notificaciones', href: '/?tab=notifications', icon: Heart, mobileVisible: false },
-  { id: 'profile', label: 'Perfil', href: '/?tab=profile', icon: User, mobileVisible: true },
+  {
+    id: 'users',
+    label: 'Usuarios',
+    href: '/users',
+    icon: Users,
+    mobileVisible: true,
+  },
+  {
+    id: 'search',
+    label: 'Buscar',
+    href: '/users?focus=search',
+    icon: Search,
+    mobileVisible: true,
+  },
+  {
+    id: 'explore',
+    label: 'Explorar',
+    href: '/?tab=explore',
+    icon: Compass,
+    mobileVisible: false,
+  },
+  {
+    id: 'create',
+    label: 'Crear',
+    href: '/?tab=create',
+    icon: PlusSquare,
+    mobileVisible: true,
+  },
+  {
+    id: 'notifications',
+    label: 'Notificaciones',
+    href: '/?tab=notifications',
+    icon: Heart,
+    mobileVisible: false,
+  },
 ];
+
+export function isNavItemActive(pathname: string, item: AppNavItem): boolean {
+  if (item.id === 'home') {
+    return pathname === '/';
+  }
+  if (item.id === 'users') {
+    return pathname === '/users' || pathname.startsWith('/u/');
+  }
+  return pathname === item.href;
+}

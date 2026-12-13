@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, RefreshCw, Server } from 'lucide-react';
+import { Database, ExternalLink, RefreshCw, Server } from 'lucide-react';
 import { ActionButton } from '@/components/ui/ActionButton';
+import { Card } from '@/components/ui/Card';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { API_BASE_URL, apiFetch } from '@/lib/api';
 
 interface HealthResponse {
   status: string;
@@ -12,17 +14,22 @@ interface HealthResponse {
   timestamp: string;
 }
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+interface DbHealthResponse {
+  status: 'connected' | 'disconnected';
+  database: string;
+  timestamp: string;
+  error?: string;
+}
 
 const SWAGGER_URL = API_BASE_URL.replace(/\/api\/?$/, '/api/docs');
 
 /**
- * Tarjeta interactiva que consulta GET /api/health en NestJS
- * y muestra el estado en tiempo real.
+ * Tarjeta interactiva que consulta GET /api/health y GET /api/health/db
+ * en NestJS y muestra el estado de la API y de Supabase en tiempo real.
  */
 export function ApiHealthCard() {
   const [data, setData] = useState<HealthResponse | null>(null);
+  const [dbData, setDbData] = useState<DbHealthResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -31,18 +38,15 @@ export function ApiHealthCard() {
     setError(null);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/health`, {
-        cache: 'no-store',
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
-      const json = (await response.json()) as HealthResponse;
-      setData(json);
+      const [apiHealth, dbHealth] = await Promise.all([
+        apiFetch<HealthResponse>('/health'),
+        apiFetch<DbHealthResponse>('/health/db'),
+      ]);
+      setData(apiHealth);
+      setDbData(dbHealth);
     } catch (err) {
       setData(null);
+      setDbData(null);
       setError(
         err instanceof Error
           ? err.message
@@ -57,14 +61,20 @@ export function ApiHealthCard() {
     void checkHealth();
   }, [checkHealth]);
 
-  const badge = loading
+  const apiBadge = loading
     ? { tone: 'loading' as const, label: 'Conectando...' }
     : data
       ? { tone: 'online' as const, label: 'API Conectada' }
       : { tone: 'offline' as const, label: 'API Desconectada' };
 
+  const dbBadge = loading
+    ? { tone: 'loading' as const, label: 'Verificando DB...' }
+    : dbData?.status === 'connected'
+      ? { tone: 'online' as const, label: 'Supabase Conectada' }
+      : { tone: 'offline' as const, label: 'Supabase Pendiente' };
+
   return (
-    <section className="rounded-xl border border-ig-border bg-ig-elevated p-5 space-y-4">
+    <Card className="p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="h-9 w-9 rounded-lg bg-ig-secondary border border-ig-border flex items-center justify-center">
@@ -72,13 +82,16 @@ export function ApiHealthCard() {
           </div>
           <div>
             <h2 className="text-sm font-semibold text-ig-text">
-              Conexión Backend NestJS
+              Conexión Backend NestJS + Supabase
             </h2>
             <p className="text-xs text-ig-muted">{API_BASE_URL}/health</p>
           </div>
         </div>
 
-        <StatusBadge tone={badge.tone} label={badge.label} />
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge tone={apiBadge.tone} label={apiBadge.label} />
+          <StatusBadge tone={dbBadge.tone} label={dbBadge.label} />
+        </div>
       </div>
 
       {data && (
@@ -88,9 +101,12 @@ export function ApiHealthCard() {
             <p className="font-semibold text-ig-text mt-0.5">{data.service}</p>
           </div>
           <div>
-            <p className="text-ig-muted">Entorno</p>
-            <p className="font-semibold text-ig-text mt-0.5">
-              {data.environment}
+            <p className="text-ig-muted">Base de datos</p>
+            <p className="font-semibold text-ig-text mt-0.5 flex items-center gap-1.5">
+              <Database className="h-3.5 w-3.5 text-ig-muted" />
+              {dbData?.status === 'connected'
+                ? 'PostgreSQL activa'
+                : 'Configura .env'}
             </p>
           </div>
           <div>
@@ -99,6 +115,16 @@ export function ApiHealthCard() {
               {new Date(data.timestamp).toLocaleTimeString()}
             </p>
           </div>
+        </div>
+      )}
+
+      {dbData?.status === 'disconnected' && !error && (
+        <div className="rounded-lg border border-ig-border bg-ig-secondary p-3 text-xs text-ig-muted">
+          NestJS está activo, pero Supabase aún no conecta. Pega tu{' '}
+          <code className="font-mono text-ig-text">DATABASE_URL</code> y{' '}
+          <code className="font-mono text-ig-text">DIRECT_URL</code> en{' '}
+          <code className="font-mono text-ig-text">apps/api/.env</code> y
+          ejecuta <code className="font-mono text-ig-text">pnpm db:migrate</code>.
         </div>
       )}
 
@@ -131,6 +157,6 @@ export function ApiHealthCard() {
           <ExternalLink className="h-3.5 w-3.5" />
         </a>
       </div>
-    </section>
+    </Card>
   );
 }

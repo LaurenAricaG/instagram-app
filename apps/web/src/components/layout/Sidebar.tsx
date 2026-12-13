@@ -1,12 +1,17 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
 import { InstagramWordmark } from '@/components/ui/InstagramWordmark';
 import { NavItem } from '@/components/ui/NavItem';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { APP_NAV_ITEMS } from './nav-items';
+import { APP_NAV_ITEMS, isNavItemActive } from './nav-items';
 
 /**
  * Barra lateral izquierda para pantallas medianas y grandes.
  */
 export function Sidebar() {
+  const pathname = usePathname();
+
   return (
     <aside className="hidden md:flex md:flex-col md:justify-between md:w-60 lg:w-64 shrink-0 border-r border-ig-border bg-ig-primary px-3 py-6 sticky top-0 h-screen">
       <div>
@@ -21,7 +26,7 @@ export function Sidebar() {
               label={item.label}
               href={item.href}
               icon={item.icon}
-              active={item.id === 'home'}
+              active={isNavItemActive(pathname, item)}
             />
           ))}
         </nav>
