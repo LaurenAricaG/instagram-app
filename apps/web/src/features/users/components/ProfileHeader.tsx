@@ -6,6 +6,7 @@ import type { UserProfile } from '../types';
 
 interface ProfileHeaderProps {
   user: UserProfile;
+  canEdit?: boolean;
   onEdit: () => void;
 }
 
@@ -18,7 +19,11 @@ const PROFILE_STATS = [
 /**
  * Cabecera de perfil estilo Instagram con Avatar XL, contadores y bio.
  */
-export function ProfileHeader({ user, onEdit }: ProfileHeaderProps) {
+export function ProfileHeader({
+  user,
+  canEdit = false,
+  onEdit,
+}: ProfileHeaderProps) {
   return (
     <Card className="p-6">
       <div className="flex flex-col sm:flex-row sm:items-start gap-6">
@@ -36,10 +41,12 @@ export function ProfileHeader({ user, onEdit }: ProfileHeaderProps) {
             <h1 className="text-xl font-normal text-ig-text">
               @{user.username}
             </h1>
-            <ActionButton variant="secondary" size="sm" onClick={onEdit}>
-              <Pencil className="h-3.5 w-3.5" />
-              Editar perfil
-            </ActionButton>
+            {canEdit && (
+              <ActionButton variant="secondary" size="sm" onClick={onEdit}>
+                <Pencil className="h-3.5 w-3.5" />
+                Editar perfil
+              </ActionButton>
+            )}
           </div>
 
           <ul className="flex items-center gap-6 text-sm">

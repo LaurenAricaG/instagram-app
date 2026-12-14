@@ -1,3 +1,5 @@
+import { getAccessToken } from '@/features/auth/auth.storage';
+
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -18,20 +20,28 @@ interface NestErrorPayload {
 }
 
 /**
- * Helper tipado para comunicarse con el backend NestJS y extraer
- * los mensajes de error de ValidationPipe / HttpException.
+ * Helper tipado para comunicarse con el backend NestJS:
+ * - Adjunta automáticamente `Authorization: Bearer <token>` si hay sesión
+ * - Extrae los mensajes de error de ValidationPipe / HttpException
  */
 export async function apiFetch<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
+  const token = getAccessToken();
+  const headers = new Headers(init?.headers);
+
+  if (!headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     cache: 'no-store',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
+    headers,
   });
 
   const text = await response.text();
@@ -50,4 +60,14 @@ export async function apiFetch<T>(
   }
 
   return payload as T;
+}
+
+export function getErrorMessages(err: unknown, fallback: string): string[] {
+  if (err instanceof ApiError) {
+    return err.messages;
+  }
+  if (err instanceof Error && err.message) {
+    return [err.message];
+  }
+  return [fallback];
 }
