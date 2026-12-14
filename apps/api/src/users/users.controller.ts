@@ -2,18 +2,23 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Param,
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBearerAuth,
   ApiOperation,
   ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { PublicUser, UsersService } from './users.service';
@@ -59,8 +64,15 @@ export class UsersController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Actualiza parcialmente un usuario por su ID' })
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Actualiza parcialmente tu propio perfil por ID' })
   @ApiResponse({ status: 200, description: 'Usuario actualizado.' })
+  @ApiResponse({ status: 401, description: 'Token faltante o inválido.' })
+  @ApiResponse({
+    status: 403,
+    description: 'No puedes modificar la cuenta de otro usuario.',
+  })
   @ApiResponse({ status: 404, description: 'Usuario no encontrado.' })
   @ApiResponse({
     status: 409,
@@ -69,15 +81,36 @@ export class UsersController {
   update(
     @Param('id') id: string,
     @Body() dto: UpdateUserDto,
+    @CurrentUser() currentUser: PublicUser,
   ): Promise<PublicUser> {
+    this.ensureSelf(currentUser, id);
     return this.usersService.update(id, dto);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Elimina un usuario por su ID' })
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Elimina tu propio usuario por ID' })
   @ApiResponse({ status: 200, description: 'Usuario eliminado.' })
+  @ApiResponse({ status: 401, description: 'Token faltante o inválido.' })
+  @ApiResponse({
+    status: 403,
+    description: 'No puedes eliminar la cuenta de otro usuario.',
+  })
   @ApiResponse({ status: 404, description: 'Usuario no encontrado.' })
-  remove(@Param('id') id: string): Promise<{ deleted: true; id: string }> {
+  remove(
+    @Param('id') id: string,
+    @CurrentUser() currentUser: PublicUser,
+  ): Promise<{ deleted: true; id: string }> {
+    this.ensureSelf(currentUser, id);
     return this.usersService.remove(id);
+  }
+
+  private ensureSelf(currentUser: PublicUser, targetId: string): void {
+    if (currentUser.id !== targetId) {
+      throw new ForbiddenException(
+        'Solo puedes modificar o eliminar tu propio perfil',
+      );
+    }
   }
 }

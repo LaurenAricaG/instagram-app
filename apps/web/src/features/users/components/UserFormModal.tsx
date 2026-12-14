@@ -2,10 +2,11 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { ActionButton } from '@/components/ui/ActionButton';
+import { FormErrorAlert } from '@/components/ui/FormErrorAlert';
 import { Modal } from '@/components/ui/Modal';
 import { TextArea } from '@/components/ui/TextArea';
 import { TextInput } from '@/components/ui/TextInput';
-import { ApiError } from '@/lib/api';
+import { getErrorMessages } from '@/lib/api';
 import { createUser, updateUser } from '../users.api';
 import type { CreateUserInput, UserProfile } from '../types';
 
@@ -98,13 +99,7 @@ export function UserFormModal({
       onSaved(saved);
       onClose();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrors(err.messages);
-      } else {
-        setErrors([
-          err instanceof Error ? err.message : 'Error inesperado al guardar',
-        ]);
-      }
+      setErrors(getErrorMessages(err, 'Error inesperado al guardar'));
     } finally {
       setSubmitting(false);
     }
@@ -117,15 +112,7 @@ export function UserFormModal({
       title={isEditing ? `Editar @${user?.username}` : 'Crear nuevo usuario'}
     >
       <form onSubmit={handleSubmit} className="space-y-3.5">
-        {errors.length > 0 && (
-          <div className="rounded-lg border border-ig-like/30 bg-ig-like/10 p-3 space-y-1">
-            {errors.map((message, index) => (
-              <p key={index} className="text-xs text-ig-like">
-                • {message}
-              </p>
-            ))}
-          </div>
-        )}
+        <FormErrorAlert errors={errors} />
 
         <TextInput
           label="Username"

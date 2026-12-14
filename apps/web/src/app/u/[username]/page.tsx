@@ -7,7 +7,8 @@ import { ArrowLeft, Grid3X3, UserX } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Spinner } from '@/components/ui/Spinner';
-import { ApiError } from '@/lib/api';
+import { useAuth } from '@/features/auth/AuthContext';
+import { getErrorMessages } from '@/lib/api';
 import { ProfileHeader } from '@/features/users/components/ProfileHeader';
 import { UserFormModal } from '@/features/users/components/UserFormModal';
 import type { UserProfile } from '@/features/users/types';
@@ -16,6 +17,7 @@ import { getUserByUsername } from '@/features/users/users.api';
 export default function UserProfilePage() {
   const params = useParams<{ username: string }>();
   const router = useRouter();
+  const { user: currentUser, refreshUser } = useAuth();
   const username = params?.username ?? '';
 
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -33,11 +35,7 @@ export default function UserProfilePage() {
       setUser(profile);
     } catch (err) {
       setUser(null);
-      setError(
-        err instanceof ApiError
-          ? err.messages.join('. ')
-          : 'No se pudo cargar el perfil',
-      );
+      setError(getErrorMessages(err, 'No se pudo cargar el perfil').join('. '));
     } finally {
       setLoading(false);
     }
@@ -49,6 +47,7 @@ export default function UserProfilePage() {
 
   const handleSaved = (saved: UserProfile) => {
     setUser(saved);
+    void refreshUser();
     if (saved.username !== username.toLowerCase()) {
       router.replace(`/u/${saved.username}`);
     }
@@ -88,7 +87,11 @@ export default function UserProfilePage() {
         />
       ) : (
         <>
-          <ProfileHeader user={user} onEdit={() => setEditOpen(true)} />
+          <ProfileHeader
+            user={user}
+            canEdit={currentUser?.id === user.id}
+            onEdit={() => setEditOpen(true)}
+          />
 
           <div className="border-t border-ig-border pt-4">
             <div className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ig-text mb-4">

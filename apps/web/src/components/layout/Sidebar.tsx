@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { InstagramWordmark } from '@/components/ui/InstagramWordmark';
 import { NavItem } from '@/components/ui/NavItem';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { AccountMenu } from '@/features/auth/components/AccountMenu';
 import { APP_NAV_ITEMS, isNavItemActive } from './nav-items';
 
 /**
@@ -32,7 +33,8 @@ export function Sidebar() {
         </nav>
       </div>
 
-      <div className="pt-4 border-t border-ig-border">
+      <div className="pt-4 border-t border-ig-border space-y-3">
+        <AccountMenu />
         <ThemeToggle />
       </div>
     </aside>

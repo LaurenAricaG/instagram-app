@@ -1,22 +1,26 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Search, UserPlus, Users } from 'lucide-react';
+import Link from 'next/link';
+import { Search, User, UserPlus, Users } from 'lucide-react';
 import { ActionButton } from '@/components/ui/ActionButton';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Spinner } from '@/components/ui/Spinner';
 import { TextInput } from '@/components/ui/TextInput';
-import { ApiError } from '@/lib/api';
+import { useAuth } from '@/features/auth/AuthContext';
+import { getErrorMessages } from '@/lib/api';
 import { deleteUser, getUsers } from '../users.api';
 import type { UserProfile } from '../types';
 import { UserFormModal } from './UserFormModal';
 import { UserRow } from './UserRow';
 
 /**
- * Directorio interactivo de usuarios conectado a GET/POST/PATCH/DELETE /api/users.
+ * Directorio interactivo de usuarios conectado a /api/users.
+ * Respeta la regla de propiedad del backend: solo puedes editar o eliminar tu propia cuenta.
  */
 export function UsersDirectory() {
+  const { user: currentUser, logout, refreshUser } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -35,9 +39,10 @@ export function UsersDirectory() {
     } catch (err) {
       setUsers([]);
       setError(
-        err instanceof ApiError
-          ? err.messages.join('. ')
-          : 'No se pudo cargar la lista de usuarios desde NestJS',
+        getErrorMessages(
+          err,
+          'No se pudo cargar la lista de usuarios desde NestJS',
+        ).join('. '),
       );
     } finally {
       setLoading(false);
@@ -52,11 +57,6 @@ export function UsersDirectory() {
     return () => clearTimeout(timer);
   }, [search, loadUsers]);
 
-  const handleOpenCreate = () => {
-    setEditingUser(null);
-    setModalOpen(true);
-  };
-
   const handleOpenEdit = (user: UserProfile) => {
     setEditingUser(user);
     setModalOpen(true);
@@ -67,11 +67,12 @@ export function UsersDirectory() {
     try {
       await deleteUser(user.id);
       setUsers((prev) => prev.filter((item) => item.id !== user.id));
+      if (currentUser?.id === user.id) {
+        logout();
+      }
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.messages.join('. ')
-          : 'No se pudo eliminar el usuario',
+        getErrorMessages(err, 'No se pudo eliminar el usuario').join('. '),
       );
     } finally {
       setDeletingId(null);
@@ -80,6 +81,7 @@ export function UsersDirectory() {
 
   const handleSaved = () => {
     void loadUsers(search);
+    void refreshUser();
   };
 
   return (
@@ -91,18 +93,28 @@ export function UsersDirectory() {
               Directorio de Usuarios
             </h1>
             <p className="text-xs text-ig-muted mt-0.5">
-              Fase 1: CRUD real contra NestJS + Prisma + Supabase PostgreSQL.
+              Solo el dueño de la cuenta (verificado con JWT) puede editarla o
+              eliminarla.
             </p>
           </div>
 
-          <ActionButton
-            variant="primary"
-            size="sm"
-            onClick={handleOpenCreate}
-          >
-            <UserPlus className="h-4 w-4" />
-            Nuevo usuario
-          </ActionButton>
+          {currentUser ? (
+            <Link
+              href={`/u/${currentUser.username}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-ig-hover hover:bg-ig-border border border-ig-border text-ig-text transition-colors"
+            >
+              <User className="h-3.5 w-3.5" />
+              Mi perfil (@{currentUser.username})
+            </Link>
+          ) : (
+            <Link
+              href="/register"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-ig-accent hover:bg-ig-accent-hover text-white transition-colors"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              Registrar cuenta
+            </Link>
+          )}
         </div>
 
         <div className="relative">
@@ -125,7 +137,7 @@ export function UsersDirectory() {
         <EmptyState
           icon={Users}
           title="No se pudo cargar el directorio"
-          description={`${error}. Verifica que NestJS esté corriendo y que ya ejecutaste pnpm db:migrate con tus URLs de Supabase.`}
+          description={`${error}. Verifica que NestJS esté corriendo y conectado a Supabase.`}
           action={
             <ActionButton
               variant="secondary"
@@ -147,18 +159,17 @@ export function UsersDirectory() {
           description={
             search.trim()
               ? `No encontramos cuentas que coincidan con "${search.trim()}".`
-              : 'Crea tu primer perfil de Instagram para probar NestJS + DTOs + Supabase.'
+              : 'Registra tu primera cuenta para probar AuthModule + UsersModule.'
           }
           action={
             !search.trim() ? (
-              <ActionButton
-                variant="primary"
-                size="sm"
-                onClick={handleOpenCreate}
+              <Link
+                href="/register"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-ig-accent hover:bg-ig-accent-hover text-white transition-colors"
               >
-                <UserPlus className="h-4 w-4" />
-                Crear primer usuario
-              </ActionButton>
+                <UserPlus className="h-3.5 w-3.5" />
+                Crear primera cuenta
+              </Link>
             ) : undefined
           }
         />
@@ -168,6 +179,7 @@ export function UsersDirectory() {
             <UserRow
               key={user.id}
               user={user}
+              canManage={currentUser?.id === user.id}
               onEdit={handleOpenEdit}
               onDelete={handleDelete}
               deleting={deletingId === user.id}

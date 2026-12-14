@@ -8,6 +8,7 @@ import type { UserProfile } from '../types';
 
 interface UserRowProps {
   user: UserProfile;
+  canManage?: boolean;
   onEdit: (user: UserProfile) => void;
   onDelete: (user: UserProfile) => void;
   deleting?: boolean;
@@ -15,9 +16,11 @@ interface UserRowProps {
 
 /**
  * Fila reutilizable de usuario estilo lista de cuentas de Instagram.
+ * Solo muestra Editar/Eliminar cuando el usuario autenticado es el dueño.
  */
 export function UserRow({
   user,
+  canManage = false,
   onEdit,
   onDelete,
   deleting = false,
@@ -54,25 +57,29 @@ export function UserRow({
         >
           Ver perfil
         </Link>
-        <ActionButton
-          variant="ghost"
-          size="sm"
-          onClick={() => onEdit(user)}
-          aria-label={`Editar a ${user.username}`}
-          className="px-2"
-        >
-          <Pencil className="h-3.5 w-3.5" />
-        </ActionButton>
-        <ActionButton
-          variant="ghost"
-          size="sm"
-          onClick={() => onDelete(user)}
-          disabled={deleting}
-          aria-label={`Eliminar a ${user.username}`}
-          className="px-2 text-ig-like hover:text-ig-like"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </ActionButton>
+        {canManage && (
+          <>
+            <ActionButton
+              variant="ghost"
+              size="sm"
+              onClick={() => onEdit(user)}
+              aria-label={`Editar a ${user.username}`}
+              className="px-2"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </ActionButton>
+            <ActionButton
+              variant="ghost"
+              size="sm"
+              onClick={() => onDelete(user)}
+              disabled={deleting}
+              aria-label={`Eliminar a ${user.username}`}
+              className="px-2 text-ig-like hover:text-ig-like"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </ActionButton>
+          </>
+        )}
       </div>
     </div>
   );

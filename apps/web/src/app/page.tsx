@@ -3,6 +3,7 @@ import { Users } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { SessionBanner } from '@/features/auth/components/SessionBanner';
 import { ApiHealthCard } from '@/features/health/ApiHealthCard';
 
 const STORY_PREVIEWS = [
@@ -26,8 +27,8 @@ const ROADMAP_PHASES = [
   },
   {
     phase: 'Fase 2',
-    title: 'AuthModule (bcrypt, JWT, Guards y @CurrentUser)',
-    done: false,
+    title: 'AuthModule (bcryptjs, JWT, Guards y @CurrentUser)',
+    done: true,
   },
   {
     phase: 'Fase 3',
@@ -79,27 +80,29 @@ export default function HomePage() {
         </div>
       </Card>
 
+      {/* Estado de sesión JWT actual */}
+      <SessionBanner />
+
       {/* Estado en vivo del servidor NestJS y Supabase */}
       <ApiHealthCard />
 
-      {/* Acceso rápido a Fase 1 */}
+      {/* Acceso rápido al directorio de usuarios */}
       <Card className="p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-sm font-bold text-ig-text">
-            Fase 1: Módulo de Usuarios en vivo
+            Directorio de Usuarios
           </h2>
           <p className="text-xs text-ig-muted">
-            Crea, busca, edita y visita perfiles conectados a PostgreSQL en
-            Supabase.
+            Explora cuentas registradas y prueba editar tu propio perfil con JWT.
           </p>
         </div>
 
         <Link
           href="/users"
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-ig-accent hover:bg-ig-accent-hover text-white transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-ig-hover hover:bg-ig-border border border-ig-border text-ig-text transition-colors"
         >
           <Users className="h-4 w-4" />
-          Explorar Usuarios — Fase 1
+          Ver Usuarios
         </Link>
       </Card>
 
