@@ -1,0 +1,22 @@
+export interface UserProfile {
+  id: string;
+  username: string;
+  email: string;
+  fullName: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  website: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateUserInput {
+  username: string;
+  email: string;
+  fullName: string;
+  bio?: string;
+  avatarUrl?: string;
+  website?: string;
+}
+
+export type UpdateUserInput = Partial<CreateUserInput>;

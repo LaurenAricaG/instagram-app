@@ -1,10 +1,14 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
 import { NavItem } from '@/components/ui/NavItem';
-import { APP_NAV_ITEMS } from './nav-items';
+import { APP_NAV_ITEMS, isNavItemActive } from './nav-items';
 
 /**
  * Barra inferior móvil que reutiliza NavItem en modo compacto.
  */
 export function MobileBottomNav() {
+  const pathname = usePathname();
   const mobileItems = APP_NAV_ITEMS.filter((item) => item.mobileVisible);
 
   return (
@@ -18,7 +22,7 @@ export function MobileBottomNav() {
           label={item.label}
           href={item.href}
           icon={item.icon}
-          active={item.id === 'home'}
+          active={isNavItemActive(pathname, item)}
           compact
         />
       ))}
