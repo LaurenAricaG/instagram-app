@@ -10,8 +10,10 @@ import { FormErrorAlert } from '@/components/ui/FormErrorAlert';
 import { Spinner } from '@/components/ui/Spinner';
 import { useAuth } from '@/features/auth/AuthContext';
 import { getErrorMessages } from '@/lib/api';
+import { usePostInteractions } from '../hooks/usePostInteractions';
 import { deletePost, getPosts } from '../posts.api';
 import type { PostItem } from '../types';
+import { CommentsModal } from './CommentsModal';
 import { CreatePostModal } from './CreatePostModal';
 import { EditPostModal } from './EditPostModal';
 import { PostCard } from './PostCard';
@@ -19,7 +21,8 @@ import { PostCard } from './PostCard';
 const PAGE_LIMIT = 10;
 
 /**
- * Feed principal de Instagram con paginación por cursor, creación, edición y borrado.
+ * Feed principal de Instagram con paginación por cursor, creación, edición,
+ * borrado, Likes optimistas, Guardados y modal de Comentarios.
  */
 export function FeedView() {
   const { user: currentUser, isAuthenticated } = useAuth();
@@ -32,6 +35,14 @@ export function FeedView() {
   const [errors, setErrors] = useState<string[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<PostItem | null>(null);
+  const [commentsPost, setCommentsPost] = useState<PostItem | null>(null);
+
+  const { handleToggleLike, handleToggleBookmark, adjustCommentsCount } =
+    usePostInteractions({
+      posts,
+      setPosts,
+      onError: setErrors,
+    });
 
   const loadInitialFeed = useCallback(async () => {
     setLoading(true);
@@ -51,7 +62,7 @@ export function FeedView() {
 
   useEffect(() => {
     void loadInitialFeed();
-  }, [loadInitialFeed]);
+  }, [loadInitialFeed, currentUser?.id]);
 
   const handleLoadMore = async () => {
     if (!nextCursor || loadingMore) return;
@@ -99,7 +110,7 @@ export function FeedView() {
         <div>
           <h2 className="text-sm font-bold text-ig-text">Feed de Instagram</h2>
           <p className="text-xs text-ig-muted">
-            Publicaciones reales subidas con Multer + Prisma + Supabase.
+            Publicaciones reales con Likes (#FF3040), Comentarios y Guardados.
           </p>
         </div>
 
@@ -133,7 +144,7 @@ export function FeedView() {
         <EmptyState
           icon={Camera}
           title="Aún no hay publicaciones"
-          description="Sube la primera foto para probar Multer FileInterceptor y el feed con paginación por cursor."
+          description="Sube la primera foto para probar Multer FileInterceptor, Likes, Comentarios y Guardados."
           action={
             isAuthenticated ? (
               <ActionButton
@@ -163,6 +174,9 @@ export function FeedView() {
               canManage={currentUser?.id === post.author.id}
               onEdit={(item) => setEditingPost(item)}
               onDelete={handleDelete}
+              onToggleLike={(id) => void handleToggleLike(id)}
+              onToggleBookmark={(id) => void handleToggleBookmark(id)}
+              onOpenComments={(item) => setCommentsPost(item)}
               deleting={deletingId === post.id}
             />
           ))}
@@ -193,6 +207,12 @@ export function FeedView() {
         post={editingPost}
         onClose={() => setEditingPost(null)}
         onSaved={handleUpdated}
+      />
+
+      <CommentsModal
+        post={commentsPost}
+        onClose={() => setCommentsPost(null)}
+        onCountChange={adjustCommentsCount}
       />
     </div>
   );

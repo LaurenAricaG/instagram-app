@@ -1,7 +1,10 @@
 import { apiFetch } from '@/lib/api';
 import type {
+  CommentItem,
   PaginatedPostsResponse,
   PostItem,
+  ToggleBookmarkResponse,
+  ToggleLikeResponse,
   UpdatePostInput,
 } from './types';
 
@@ -21,6 +24,10 @@ export function getPosts(
 
   const qs = search.toString();
   return apiFetch<PaginatedPostsResponse>(qs ? `/posts?${qs}` : '/posts');
+}
+
+export function getSavedPosts(): Promise<PostItem[]> {
+  return apiFetch<PostItem[]>('/posts/saved');
 }
 
 export function getPostById(id: string): Promise<PostItem> {
@@ -47,6 +54,50 @@ export function updatePost(
 export function deletePost(id: string): Promise<{ deleted: true; id: string }> {
   return apiFetch<{ deleted: true; id: string }>(
     `/posts/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  );
+}
+
+export function togglePostLike(postId: string): Promise<ToggleLikeResponse> {
+  return apiFetch<ToggleLikeResponse>(
+    `/posts/${encodeURIComponent(postId)}/like`,
+    { method: 'POST' },
+  );
+}
+
+export function togglePostBookmark(
+  postId: string,
+): Promise<ToggleBookmarkResponse> {
+  return apiFetch<ToggleBookmarkResponse>(
+    `/posts/${encodeURIComponent(postId)}/bookmark`,
+    { method: 'POST' },
+  );
+}
+
+export function getPostComments(postId: string): Promise<CommentItem[]> {
+  return apiFetch<CommentItem[]>(
+    `/posts/${encodeURIComponent(postId)}/comments`,
+  );
+}
+
+export function createPostComment(
+  postId: string,
+  content: string,
+): Promise<CommentItem> {
+  return apiFetch<CommentItem>(
+    `/posts/${encodeURIComponent(postId)}/comments`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    },
+  );
+}
+
+export function deleteComment(
+  commentId: string,
+): Promise<{ deleted: true; id: string; postId: string }> {
+  return apiFetch<{ deleted: true; id: string; postId: string }>(
+    `/comments/${encodeURIComponent(commentId)}`,
     { method: 'DELETE' },
   );
 }
