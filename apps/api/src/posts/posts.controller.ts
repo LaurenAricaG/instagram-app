@@ -23,14 +23,15 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import { PublicUser } from '../users/users.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { GetPostsQueryDto } from './dto/get-posts-query.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import {
+  EnrichedPost,
   PaginatedPostsResult,
   PostsService,
-  PostWithAuthor,
 } from './posts.service';
 import { POST_UPLOAD_OPTIONS } from './posts.storage';
 
@@ -43,20 +44,44 @@ export class PostsController {
   constructor(private readonly postsService: PostsService) {}
 
   @Get()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({
-    summary: 'Lista publicaciones con paginación por cursor y filtro opcional por username',
+    summary:
+      'Lista publicaciones con paginación por cursor y estado likedByMe/bookmarkedByMe si hay sesión',
   })
   @ApiResponse({ status: 200, description: 'Lista paginada de publicaciones.' })
-  findAll(@Query() query: GetPostsQueryDto): Promise<PaginatedPostsResult> {
-    return this.postsService.findAll(query);
+  findAll(
+    @Query() query: GetPostsQueryDto,
+    @CurrentUser() user: PublicUser | null,
+  ): Promise<PaginatedPostsResult> {
+    return this.postsService.findAll(query, user?.id);
+  }
+
+  // IMPORTANTE: esta ruta fija debe ir ANTES de @Get(':id') para que 'saved' no se tome como un :id
+  @Get('saved')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Lista las publicaciones guardadas (bookmarks) del usuario actual',
+  })
+  @ApiResponse({ status: 200, description: 'Publicaciones guardadas.' })
+  @ApiResponse({ status: 401, description: 'Token faltante o inválido.' })
+  findSaved(@CurrentUser() user: PublicUser): Promise<EnrichedPost[]> {
+    return this.postsService.findSaved(user.id);
   }
 
   @Get(':id')
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Obtiene una publicación por ID' })
   @ApiResponse({ status: 200, description: 'Detalle de la publicación.' })
   @ApiResponse({ status: 404, description: 'Publicación no encontrada.' })
-  findOne(@Param('id') id: string): Promise<PostWithAuthor> {
-    return this.postsService.findOne(id);
+  findOne(
+    @Param('id') id: string,
+    @CurrentUser() user: PublicUser | null,
+  ): Promise<EnrichedPost> {
+    return this.postsService.findOne(id, user?.id);
   }
 
   /**
@@ -92,7 +117,7 @@ export class PostsController {
     @CurrentUser() user: PublicUser,
     @UploadedFile() file: Express.Multer.File | undefined,
     @Body() dto: CreatePostDto,
-  ): Promise<PostWithAuthor> {
+  ): Promise<EnrichedPost> {
     if (!file) {
       throw new BadRequestException('Debes adjuntar una imagen');
     }
@@ -116,7 +141,7 @@ export class PostsController {
     @Param('id') id: string,
     @CurrentUser() user: PublicUser,
     @Body() dto: UpdatePostDto,
-  ): Promise<PostWithAuthor> {
+  ): Promise<EnrichedPost> {
     return this.postsService.update(id, user.id, dto);
   }
 
