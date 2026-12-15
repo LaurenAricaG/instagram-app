@@ -39,7 +39,7 @@ const ROADMAP_PHASES = [
   {
     phase: 'Fase 4',
     title: 'Likes, Comentarios y Guardados (relaciones N:M)',
-    done: false,
+    done: true,
   },
   {
     phase: 'Fase 5',

@@ -3,22 +3,30 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Grid3X3, PlusSquare, UserX } from 'lucide-react';
+import { ArrowLeft, Bookmark, Grid3X3, PlusSquare, UserX } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FormErrorAlert } from '@/components/ui/FormErrorAlert';
 import { Spinner } from '@/components/ui/Spinner';
 import { useAuth } from '@/features/auth/AuthContext';
+import { CommentsModal } from '@/features/posts/components/CommentsModal';
 import { EditPostModal } from '@/features/posts/components/EditPostModal';
 import { PostDetailModal } from '@/features/posts/components/PostDetailModal';
 import { PostGrid } from '@/features/posts/components/PostGrid';
-import { deletePost, getPosts } from '@/features/posts/posts.api';
+import { usePostInteractions } from '@/features/posts/hooks/usePostInteractions';
+import {
+  deletePost,
+  getPosts,
+  getSavedPosts,
+} from '@/features/posts/posts.api';
 import type { PostItem } from '@/features/posts/types';
 import { ProfileHeader } from '@/features/users/components/ProfileHeader';
 import { UserFormModal } from '@/features/users/components/UserFormModal';
 import type { UserProfile } from '@/features/users/types';
 import { getUserByUsername } from '@/features/users/users.api';
 import { getErrorMessages } from '@/lib/api';
+
+type ProfileTab = 'posts' | 'saved';
 
 export default function UserProfilePage() {
   const params = useParams<{ username: string }>();
@@ -28,13 +36,36 @@ export default function UserProfilePage() {
 
   const [user, setUser] = useState<UserProfile | null>(null);
   const [posts, setPosts] = useState<PostItem[]>([]);
+  const [savedPosts, setSavedPosts] = useState<PostItem[]>([]);
+  const [savedLoaded, setSavedLoaded] = useState(false);
+  const [loadingSaved, setLoadingSaved] = useState(false);
+  const [activeTab, setActiveTab] = useState<ProfileTab>('posts');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [postErrors, setPostErrors] = useState<string[]>([]);
   const [editOpen, setEditOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<PostItem | null>(null);
   const [editingPost, setEditingPost] = useState<PostItem | null>(null);
+  const [commentsPost, setCommentsPost] = useState<PostItem | null>(null);
   const [deletingPost, setDeletingPost] = useState(false);
+
+  const isOwnProfile = Boolean(user && currentUser?.id === user.id);
+
+  const syncAllLists = useCallback((updater: (post: PostItem) => PostItem) => {
+    setPosts((prev) => prev.map(updater));
+    setSavedPosts((prev) => prev.map(updater));
+    setSelectedPost((prev) => (prev ? updater(prev) : null));
+  }, []);
+
+  const displayedPosts = activeTab === 'saved' ? savedPosts : posts;
+
+  const { handleToggleLike, handleToggleBookmark, adjustCommentsCount } =
+    usePostInteractions({
+      posts: displayedPosts,
+      setPosts: activeTab === 'saved' ? setSavedPosts : setPosts,
+      onError: setPostErrors,
+      onSyncPost: syncAllLists,
+    });
 
   const loadProfile = useCallback(async () => {
     if (!username) return;
@@ -42,6 +73,9 @@ export default function UserProfilePage() {
     setLoading(true);
     setError(null);
     setPostErrors([]);
+    setSavedLoaded(false);
+    setSavedPosts([]);
+    setActiveTab('posts');
 
     try {
       const [profile, postsPage] = await Promise.all([
@@ -61,7 +95,26 @@ export default function UserProfilePage() {
 
   useEffect(() => {
     void loadProfile();
-  }, [loadProfile]);
+  }, [loadProfile, currentUser?.id]);
+
+  const handleSelectTab = async (tab: ProfileTab) => {
+    setActiveTab(tab);
+    if (tab !== 'saved' || savedLoaded || !isOwnProfile) return;
+
+    setLoadingSaved(true);
+    setPostErrors([]);
+    try {
+      const items = await getSavedPosts();
+      setSavedPosts(items);
+      setSavedLoaded(true);
+    } catch (err) {
+      setPostErrors(
+        getErrorMessages(err, 'No se pudieron cargar tus guardados'),
+      );
+    } finally {
+      setLoadingSaved(false);
+    }
+  };
 
   const handleSaved = (saved: UserProfile) => {
     setUser(saved);
@@ -72,10 +125,7 @@ export default function UserProfilePage() {
   };
 
   const handlePostUpdated = (updated: PostItem) => {
-    setPosts((prev) =>
-      prev.map((item) => (item.id === updated.id ? updated : item)),
-    );
-    setSelectedPost((prev) => (prev?.id === updated.id ? updated : prev));
+    syncAllLists((item) => (item.id === updated.id ? updated : item));
   };
 
   const handlePostDeleted = async (post: PostItem) => {
@@ -85,6 +135,7 @@ export default function UserProfilePage() {
     try {
       await deletePost(post.id);
       setPosts((prev) => prev.filter((item) => item.id !== post.id));
+      setSavedPosts((prev) => prev.filter((item) => item.id !== post.id));
       setSelectedPost(null);
     } catch (err) {
       setPostErrors(getErrorMessages(err, 'No se pudo eliminar la publicación'));
@@ -92,8 +143,6 @@ export default function UserProfilePage() {
       setDeletingPost(false);
     }
   };
-
-  const isOwnProfile = Boolean(user && currentUser?.id === user.id);
 
   return (
     <div className="space-y-5">
@@ -138,35 +187,75 @@ export default function UserProfilePage() {
 
           <FormErrorAlert errors={postErrors} />
 
-          <div className="border-t border-ig-border pt-4 space-y-4">
-            <div className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ig-text">
-              <Grid3X3 className="h-3.5 w-3.5" />
-              Publicaciones
+          <div className="border-t border-ig-border space-y-4">
+            <div className="flex items-center justify-center gap-8">
+              <button
+                type="button"
+                onClick={() => void handleSelectTab('posts')}
+                className={`flex items-center gap-1.5 py-3 text-xs font-semibold uppercase tracking-wider border-t-2 -mt-px transition-colors cursor-pointer ${
+                  activeTab === 'posts'
+                    ? 'border-ig-text text-ig-text'
+                    : 'border-transparent text-ig-muted hover:text-ig-text'
+                }`}
+              >
+                <Grid3X3 className="h-3.5 w-3.5" />
+                Publicaciones
+              </button>
+
+              {isOwnProfile && (
+                <button
+                  type="button"
+                  onClick={() => void handleSelectTab('saved')}
+                  className={`flex items-center gap-1.5 py-3 text-xs font-semibold uppercase tracking-wider border-t-2 -mt-px transition-colors cursor-pointer ${
+                    activeTab === 'saved'
+                      ? 'border-ig-text text-ig-text'
+                      : 'border-transparent text-ig-muted hover:text-ig-text'
+                  }`}
+                >
+                  <Bookmark className="h-3.5 w-3.5" />
+                  Guardados
+                </button>
+              )}
             </div>
 
-            {posts.length === 0 ? (
-              <EmptyState
-                icon={Grid3X3}
-                title="Aún no hay publicaciones"
-                description={
-                  isOwnProfile
-                    ? 'Comparte tu primera foto para verla aquí en formato grid 3×3.'
-                    : `@${user.username} todavía no ha subido fotos.`
-                }
-                action={
-                  isOwnProfile ? (
-                    <Link
-                      href="/create"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-ig-accent hover:bg-ig-accent-hover text-white transition-colors"
-                    >
-                      <PlusSquare className="h-3.5 w-3.5" />
-                      Subir foto
-                    </Link>
-                  ) : undefined
-                }
-              />
+            {activeTab === 'saved' && loadingSaved ? (
+              <Card className="py-12 flex items-center justify-center">
+                <Spinner size="md" label="Cargando guardados..." />
+              </Card>
+            ) : displayedPosts.length === 0 ? (
+              activeTab === 'saved' ? (
+                <EmptyState
+                  icon={Bookmark}
+                  title="Sin publicaciones guardadas"
+                  description="Toca el ícono de marcador en cualquier foto del Feed para guardarla aquí."
+                />
+              ) : (
+                <EmptyState
+                  icon={Grid3X3}
+                  title="Aún no hay publicaciones"
+                  description={
+                    isOwnProfile
+                      ? 'Comparte tu primera foto para verla aquí en formato grid 3×3.'
+                      : `@${user.username} todavía no ha subido fotos.`
+                  }
+                  action={
+                    isOwnProfile ? (
+                      <Link
+                        href="/create"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-ig-accent hover:bg-ig-accent-hover text-white transition-colors"
+                      >
+                        <PlusSquare className="h-3.5 w-3.5" />
+                        Subir foto
+                      </Link>
+                    ) : undefined
+                  }
+                />
+              )
             ) : (
-              <PostGrid posts={posts} onSelect={(post) => setSelectedPost(post)} />
+              <PostGrid
+                posts={displayedPosts}
+                onSelect={(post) => setSelectedPost(post)}
+              />
             )}
           </div>
 
@@ -179,13 +268,18 @@ export default function UserProfilePage() {
 
           <PostDetailModal
             post={selectedPost}
-            canManage={isOwnProfile}
+            canManage={Boolean(
+              selectedPost && currentUser?.id === selectedPost.author.id,
+            )}
             onClose={() => setSelectedPost(null)}
             onEdit={(post) => {
               setSelectedPost(null);
               setEditingPost(post);
             }}
             onDelete={handlePostDeleted}
+            onToggleLike={(id) => void handleToggleLike(id)}
+            onToggleBookmark={(id) => void handleToggleBookmark(id)}
+            onOpenComments={(post) => setCommentsPost(post)}
             deleting={deletingPost}
           />
 
@@ -194,6 +288,12 @@ export default function UserProfilePage() {
             post={editingPost}
             onClose={() => setEditingPost(null)}
             onSaved={handlePostUpdated}
+          />
+
+          <CommentsModal
+            post={commentsPost}
+            onClose={() => setCommentsPost(null)}
+            onCountChange={adjustCommentsCount}
           />
         </>
       )}
