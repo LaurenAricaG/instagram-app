@@ -3,6 +3,16 @@ import { getAccessToken } from '@/features/auth/auth.storage';
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
+export const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
+
+export function resolveMediaUrl(url: string): string {
+  if (/^https?:\/\//i.test(url)) {
+    return url;
+  }
+  const normalizedPath = url.startsWith('/') ? url : `/${url}`;
+  return `${API_ORIGIN}${normalizedPath}`;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly messages: string[];
@@ -31,7 +41,10 @@ export async function apiFetch<T>(
   const token = getAccessToken();
   const headers = new Headers(init?.headers);
 
-  if (!headers.has('Content-Type')) {
+  const isFormData =
+    typeof FormData !== 'undefined' && init?.body instanceof FormData;
+
+  if (!isFormData && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   if (token && !headers.has('Authorization')) {

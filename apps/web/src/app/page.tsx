@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/Card';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { SessionBanner } from '@/features/auth/components/SessionBanner';
 import { ApiHealthCard } from '@/features/health/ApiHealthCard';
+import { FeedView } from '@/features/posts/components/FeedView';
 
 const STORY_PREVIEWS = [
   { username: 'tu_historia', hasStory: true, seen: false },
@@ -33,7 +34,7 @@ const ROADMAP_PHASES = [
   {
     phase: 'Fase 3',
     title: 'PostsModule (Interceptors, subida de imágenes y Feed)',
-    done: false,
+    done: true,
   },
   {
     phase: 'Fase 4',
@@ -82,6 +83,9 @@ export default function HomePage() {
 
       {/* Estado de sesión JWT actual */}
       <SessionBanner />
+
+      {/* Feed real de Instagram */}
+      <FeedView />
 
       {/* Estado en vivo del servidor NestJS y Supabase */}
       <ApiHealthCard />

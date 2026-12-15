@@ -45,7 +45,7 @@ export const APP_NAV_ITEMS: AppNavItem[] = [
   {
     id: 'create',
     label: 'Crear',
-    href: '/?tab=create',
+    href: '/create',
     icon: PlusSquare,
     mobileVisible: true,
   },
