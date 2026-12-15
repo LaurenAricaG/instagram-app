@@ -4,7 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { NotificationType, Prisma } from '@prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from '../users/users.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
@@ -26,13 +27,16 @@ export type CommentWithAuthor = Prisma.CommentGetPayload<{
 
 @Injectable()
 export class InteractionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async toggleLike(
     postId: string,
     userId: string,
   ): Promise<{ liked: boolean; likesCount: number }> {
-    await this.ensurePostExists(postId);
+    const post = await this.ensurePostExists(postId);
 
     const existing = await this.prisma.like.findUnique({
       where: { userId_postId: { userId, postId } },
@@ -50,6 +54,12 @@ export class InteractionsService {
         data: { userId, postId },
       });
       liked = true;
+      await this.notificationsService.notify({
+        type: NotificationType.LIKE,
+        recipientId: post.authorId,
+        actorId: userId,
+        postId,
+      });
     }
 
     const likesCount = await this.prisma.like.count({ where: { postId } });
@@ -95,14 +105,14 @@ export class InteractionsService {
     authorId: string,
     dto: CreateCommentDto,
   ): Promise<CommentWithAuthor> {
-    await this.ensurePostExists(postId);
+    const post = await this.ensurePostExists(postId);
 
     const trimmed = dto.content.trim();
     if (!trimmed) {
       throw new BadRequestException('El comentario no puede estar vacío');
     }
 
-    return this.prisma.comment.create({
+    const created = await this.prisma.comment.create({
       data: {
         postId,
         authorId,
@@ -110,6 +120,16 @@ export class InteractionsService {
       },
       select: COMMENT_WITH_AUTHOR_SELECT,
     });
+
+    await this.notificationsService.notify({
+      type: NotificationType.COMMENT,
+      recipientId: post.authorId,
+      actorId: authorId,
+      postId,
+      message: trimmed.slice(0, 120),
+    });
+
+    return created;
   }
 
   async removeComment(
@@ -146,14 +166,18 @@ export class InteractionsService {
     return { deleted: true, id: commentId, postId: comment.postId };
   }
 
-  private async ensurePostExists(postId: string): Promise<void> {
+  private async ensurePostExists(
+    postId: string,
+  ): Promise<{ id: string; authorId: string }> {
     const post = await this.prisma.post.findUnique({
       where: { id: postId },
-      select: { id: true },
+      select: { id: true, authorId: true },
     });
 
     if (!post) {
       throw new NotFoundException(`No se encontró la publicación "${postId}"`);
     }
+
+    return post;
   }
 }

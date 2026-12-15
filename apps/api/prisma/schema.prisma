@@ -23,26 +23,29 @@ model User {
   comments     Comment[]
   following    Follow[]    @relation("UserFollowing")
   followers    Follow[]    @relation("UserFollowers")
-  stories      Story[]
-  storyViews   StoryView[]
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime   @updatedAt
+  stories               Story[]
+  storyViews            StoryView[]
+  notificationsReceived Notification[] @relation("NotificationsReceived")
+  notificationsSent     Notification[] @relation("NotificationsSent")
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
 
   @@map("users")
 }
 
 model Post {
-  id        String     @id @default(cuid())
-  caption   String?    @db.VarChar(2200)
-  imageUrl  String
-  location  String?    @db.VarChar(100)
-  authorId  String
-  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  likes     Like[]
-  bookmarks Bookmark[]
-  comments  Comment[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  id            String         @id @default(cuid())
+  caption       String?        @db.VarChar(2200)
+  imageUrl      String
+  location      String?        @db.VarChar(100)
+  authorId      String
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes         Like[]
+  bookmarks     Bookmark[]
+  comments      Comment[]
+  notifications Notification[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@index([authorId])
   @@index([createdAt(sort: Desc)])
@@ -129,4 +132,28 @@ model StoryView {
   @@unique([storyId, viewerId])
   @@index([viewerId])
   @@map("story_views")
+}
+
+enum NotificationType {
+  LIKE
+  COMMENT
+  FOLLOW
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  type        NotificationType
+  recipientId String
+  actorId     String
+  postId      String?
+  message     String?          @db.VarChar(200)
+  read        Boolean          @default(false)
+  recipient   User             @relation("NotificationsReceived", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor       User             @relation("NotificationsSent", fields: [actorId], references: [id], onDelete: Cascade)
+  post        Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+
+  @@index([recipientId, createdAt(sort: Desc)])
+  @@index([recipientId, read])
+  @@map("notifications")
 }

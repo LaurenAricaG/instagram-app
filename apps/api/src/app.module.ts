@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { FollowsModule } from './follows/follows.module';
 import { HealthModule } from './health/health.module';
 import { InteractionsModule } from './interactions/interactions.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PostsModule } from './posts/posts.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { StoriesModule } from './stories/stories.module';
@@ -30,6 +31,7 @@ import { UsersModule } from './users/users.module';
     InteractionsModule,
     FollowsModule,
     StoriesModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}
