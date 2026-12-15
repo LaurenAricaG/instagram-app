@@ -4,8 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { unlink } from 'fs/promises';
-import { join, resolve } from 'path';
+import { removeLocalUpload } from '../common/storage/image-upload.storage';
 import { PrismaService } from '../prisma/prisma.service';
 import { PUBLIC_USER_SELECT, PublicUser } from '../users/users.service';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -199,7 +198,7 @@ export class PostsService {
       where: { id },
     });
 
-    await this.removeLocalUpload(post.imageUrl);
+    await removeLocalUpload(post.imageUrl);
 
     return { deleted: true, id };
   }
@@ -271,21 +270,5 @@ export class PostsService {
     }
 
     return post;
-  }
-
-  private async removeLocalUpload(imageUrl: string): Promise<void> {
-    if (!imageUrl.startsWith('/uploads/')) return;
-
-    const uploadsRoot = resolve(process.cwd(), 'uploads');
-    const relativePath = imageUrl.replace(/^\/uploads\//, '');
-    const targetPath = resolve(join(uploadsRoot, relativePath));
-
-    if (!targetPath.startsWith(uploadsRoot)) return;
-
-    try {
-      await unlink(targetPath);
-    } catch {
-      // Si el archivo ya no existe en disco, no bloqueamos el borrado en BD
-    }
   }
 }
