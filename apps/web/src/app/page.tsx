@@ -1,49 +1,6 @@
-import Link from 'next/link';
-import { Users } from 'lucide-react';
-import { Card } from '@/components/ui/Card';
-import { StatusBadge } from '@/components/ui/StatusBadge';
 import { SessionBanner } from '@/features/auth/components/SessionBanner';
-import { ApiHealthCard } from '@/features/health/ApiHealthCard';
 import { FeedView } from '@/features/posts/components/FeedView';
 import { StoryTray } from '@/features/stories/components/StoryTray';
-
-const ROADMAP_PHASES = [
-  {
-    phase: 'Fase 0',
-    title: 'Base Monorepo, NestJS + Swagger y Shell Instagram',
-    done: true,
-  },
-  {
-    phase: 'Fase 1',
-    title: 'Supabase + Prisma + UsersModule (DI, DTOs y ValidationPipe)',
-    done: true,
-  },
-  {
-    phase: 'Fase 2',
-    title: 'AuthModule (bcryptjs, JWT, Guards y @CurrentUser)',
-    done: true,
-  },
-  {
-    phase: 'Fase 3',
-    title: 'PostsModule (Interceptors, subida de imágenes y Feed)',
-    done: true,
-  },
-  {
-    phase: 'Fase 4',
-    title: 'Likes, Comentarios y Guardados (relaciones N:M)',
-    done: true,
-  },
-  {
-    phase: 'Fase 5',
-    title: 'Seguidores, Perfil completo y Búsqueda',
-    done: true,
-  },
-  {
-    phase: 'Fase 6',
-    title: 'Stories 24h y vista tipo Instagram',
-    done: true,
-  },
-];
 
 export default function HomePage() {
   return (
@@ -51,68 +8,11 @@ export default function HomePage() {
       {/* Carrusel real de Stories 24h */}
       <StoryTray />
 
-      {/* Estado de sesión JWT actual */}
+      {/* Invitación a iniciar sesión solo para visitantes */}
       <SessionBanner />
 
       {/* Feed real de Instagram */}
       <FeedView />
-
-      {/* Estado en vivo del servidor NestJS y Supabase */}
-      <ApiHealthCard />
-
-      {/* Acceso rápido al directorio de usuarios */}
-      <Card className="p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="text-sm font-bold text-ig-text">
-            Directorio de Usuarios
-          </h2>
-          <p className="text-xs text-ig-muted">
-            Explora cuentas registradas y prueba editar tu propio perfil con JWT.
-          </p>
-        </div>
-
-        <Link
-          href="/users"
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-ig-hover hover:bg-ig-border border border-ig-border text-ig-text transition-colors"
-        >
-          <Users className="h-4 w-4" />
-          Ver Usuarios
-        </Link>
-      </Card>
-
-      {/* Mapa de progreso de aprendizaje */}
-      <Card className="p-5 space-y-4">
-        <div>
-          <h1 className="text-base font-bold text-ig-text">
-            Ruta de Aprendizaje NestJS + Next.js
-          </h1>
-          <p className="text-xs text-ig-muted mt-0.5">
-            Cada fase se construye en <code className="font-mono">dev</code> y
-            la revisas en GitHub mediante Pull Request a{' '}
-            <code className="font-mono">main</code>.
-          </p>
-        </div>
-
-        <ul className="divide-y divide-ig-border">
-          {ROADMAP_PHASES.map((item) => (
-            <li
-              key={item.phase}
-              className="py-3 flex items-center justify-between gap-3 text-sm"
-            >
-              <div className="min-w-0">
-                <span className="font-semibold text-ig-text mr-2">
-                  {item.phase}:
-                </span>
-                <span className="text-ig-muted">{item.title}</span>
-              </div>
-              <StatusBadge
-                tone={item.done ? 'online' : 'loading'}
-                label={item.done ? 'Lista' : 'Pendiente'}
-              />
-            </li>
-          ))}
-        </ul>
-      </Card>
     </div>
   );
 }

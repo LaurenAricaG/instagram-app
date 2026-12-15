@@ -52,9 +52,9 @@ export const APP_NAV_ITEMS: AppNavItem[] = [
   {
     id: 'notifications',
     label: 'Notificaciones',
-    href: '/?tab=notifications',
+    href: '/notifications',
     icon: Heart,
-    mobileVisible: false,
+    mobileVisible: true,
   },
 ];
 
