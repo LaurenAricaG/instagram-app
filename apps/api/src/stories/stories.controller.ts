@@ -30,6 +30,7 @@ import {
   EnrichedStory,
   StoriesService,
   StoryGroup,
+  StoryViewerItem,
   STORY_UPLOAD_OPTIONS,
 } from './stories.service';
 
@@ -103,6 +104,23 @@ export class StoriesController {
     @CurrentUser() user: PublicUser,
   ): Promise<{ viewed: true; viewsCount: number }> {
     return this.storiesService.markViewed(id, user.id);
+  }
+
+  @Get(':id/views')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Lista quiénes vieron tu historia (solo accesible para el autor)',
+  })
+  @ApiResponse({ status: 200, description: 'Lista de espectadores.' })
+  @ApiResponse({ status: 401, description: 'Token faltante o inválido.' })
+  @ApiResponse({ status: 403, description: 'Solo el autor puede ver la lista.' })
+  @ApiResponse({ status: 404, description: 'Historia no encontrada.' })
+  getViewers(
+    @Param('id') id: string,
+    @CurrentUser() user: PublicUser,
+  ): Promise<StoryViewerItem[]> {
+    return this.storiesService.getViewers(id, user.id);
   }
 
   @Delete(':id')

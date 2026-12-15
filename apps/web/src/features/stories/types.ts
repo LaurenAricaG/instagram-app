@@ -21,3 +21,9 @@ export interface MarkStoryViewedResponse {
   viewed: true;
   viewsCount: number;
 }
+
+export interface StoryViewerItem {
+  id: string;
+  viewedAt: string;
+  viewer: UserProfile;
+}

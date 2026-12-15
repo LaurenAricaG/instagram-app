@@ -37,6 +37,12 @@ export interface StoryGroup {
   stories: EnrichedStory[];
 }
 
+export interface StoryViewerItem {
+  id: string;
+  viewedAt: Date;
+  viewer: PublicUser;
+}
+
 interface RawStoryRow {
   id: string;
   imageUrl: string;
@@ -156,6 +162,38 @@ export class StoriesService {
     });
 
     return { viewed: true, viewsCount };
+  }
+
+  async getViewers(
+    storyId: string,
+    currentUserId: string,
+  ): Promise<StoryViewerItem[]> {
+    const story = await this.prisma.story.findUnique({
+      where: { id: storyId },
+      select: { id: true, authorId: true },
+    });
+
+    if (!story) {
+      throw new NotFoundException('La historia no existe');
+    }
+
+    if (story.authorId !== currentUserId) {
+      throw new ForbiddenException(
+        'Solo el autor puede ver quién vio esta historia',
+      );
+    }
+
+    return this.prisma.storyView.findMany({
+      where: { storyId },
+      orderBy: { viewedAt: 'desc' },
+      select: {
+        id: true,
+        viewedAt: true,
+        viewer: {
+          select: PUBLIC_USER_SELECT,
+        },
+      },
+    });
   }
 
   async remove(

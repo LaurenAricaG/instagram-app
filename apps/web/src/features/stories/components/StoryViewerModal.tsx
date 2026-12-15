@@ -10,6 +10,7 @@ import { resolveMediaUrl } from '@/lib/api';
 import { deleteStory, markStoryViewed } from '../stories.api';
 import type { StoryGroup } from '../types';
 import { StoryProgressBar } from './StoryProgressBar';
+import { StoryViewersModal } from './StoryViewersModal';
 
 const STORY_DURATION_MS = 5000;
 const TICK_MS = 50;
@@ -38,6 +39,7 @@ export function StoryViewerModal({
   const [storyIndex, setStoryIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [deleting, setDeleting] = useState(false);
+  const [viewersOpen, setViewersOpen] = useState(false);
   const viewedIdsRef = useRef<Set<string>>(new Set());
 
   const open =
@@ -54,6 +56,7 @@ export function StoryViewerModal({
     setGroupIndex(initialGroupIndex);
     setStoryIndex(firstUnseen >= 0 ? firstUnseen : 0);
     setProgress(0);
+    setViewersOpen(false);
   }, [initialGroupIndex]);
 
   const activeGroup = open ? groups[groupIndex] : undefined;
@@ -118,7 +121,7 @@ export function StoryViewerModal({
   }, [open, activeStory, isAuthenticated, onStoryViewed]);
 
   useEffect(() => {
-    if (!open || !activeStory) return;
+    if (!open || !activeStory || viewersOpen) return;
 
     const startedAt = Date.now();
     const timer = window.setInterval(() => {
@@ -132,10 +135,10 @@ export function StoryViewerModal({
     }, TICK_MS);
 
     return () => window.clearInterval(timer);
-  }, [open, activeStory?.id, goNext]);
+  }, [open, activeStory?.id, viewersOpen, goNext]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || viewersOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -145,7 +148,7 @@ export function StoryViewerModal({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose, goNext, goPrev]);
+  }, [open, viewersOpen, onClose, goNext, goPrev]);
 
   if (!open || !activeGroup || !activeStory) return null;
 
@@ -267,15 +270,34 @@ export function StoryViewerModal({
               </p>
             )}
             {isAuthor && (
-              <p className="text-[11px] text-white/80 flex items-center justify-center gap-1">
-                <Eye className="h-3.5 w-3.5" />
-                {activeStory.viewsCount}{' '}
-                {activeStory.viewsCount === 1 ? 'vista' : 'vistas'}
-              </p>
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setViewersOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-xs font-medium text-white transition-colors cursor-pointer"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>
+                    {activeStory.viewsCount}{' '}
+                    {activeStory.viewsCount === 1 ? 'vista' : 'vistas'} · Ver
+                    quiénes
+                  </span>
+                </button>
+              </div>
             )}
           </div>
         )}
       </div>
+
+      <StoryViewersModal
+        storyId={activeStory.id}
+        open={viewersOpen}
+        onClose={() => setViewersOpen(false)}
+        onNavigate={() => {
+          setViewersOpen(false);
+          onClose();
+        }}
+      />
     </div>
   );
 }

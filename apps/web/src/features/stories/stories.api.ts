@@ -3,6 +3,7 @@ import type {
   MarkStoryViewedResponse,
   StoryGroup,
   StoryItem,
+  StoryViewerItem,
 } from './types';
 
 export function getActiveStories(): Promise<StoryGroup[]> {
@@ -22,6 +23,12 @@ export function markStoryViewed(
   return apiFetch<MarkStoryViewedResponse>(
     `/stories/${encodeURIComponent(storyId)}/view`,
     { method: 'POST' },
+  );
+}
+
+export function getStoryViewers(storyId: string): Promise<StoryViewerItem[]> {
+  return apiFetch<StoryViewerItem[]>(
+    `/stories/${encodeURIComponent(storyId)}/views`,
   );
 }
 
