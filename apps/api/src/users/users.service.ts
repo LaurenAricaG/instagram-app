@@ -24,6 +24,8 @@ export const PUBLIC_USER_SELECT = {
   _count: {
     select: {
       posts: true,
+      followers: true,
+      following: true,
     },
   },
 } satisfies Prisma.UserSelect;
@@ -32,14 +34,21 @@ export type PublicUser = Prisma.UserGetPayload<{
   select: typeof PUBLIC_USER_SELECT;
 }>;
 
+export type EnrichedUser = PublicUser & {
+  isFollowing: boolean;
+};
+
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(search?: string): Promise<PublicUser[]> {
+  async findAll(
+    search?: string,
+    currentUserId?: string,
+  ): Promise<EnrichedUser[]> {
     const query = search?.trim();
 
-    return this.prisma.user.findMany({
+    const users = await this.prisma.user.findMany({
       where: query
         ? {
             OR: [
@@ -51,9 +60,14 @@ export class UsersService {
       select: PUBLIC_USER_SELECT,
       orderBy: { createdAt: 'desc' },
     });
+
+    return this.attachIsFollowing(users, currentUserId);
   }
 
-  async findByUsername(username: string): Promise<PublicUser> {
+  async findByUsername(
+    username: string,
+    currentUserId?: string,
+  ): Promise<EnrichedUser> {
     const normalized = username.trim().toLowerCase();
 
     const user = await this.prisma.user.findUnique({
@@ -67,7 +81,31 @@ export class UsersService {
       );
     }
 
-    return user;
+    const [enriched] = await this.attachIsFollowing([user], currentUserId);
+    return enriched;
+  }
+
+  async attachIsFollowing(
+    users: PublicUser[],
+    currentUserId?: string,
+  ): Promise<EnrichedUser[]> {
+    if (!currentUserId || users.length === 0) {
+      return users.map((user) => ({ ...user, isFollowing: false }));
+    }
+
+    const follows = await this.prisma.follow.findMany({
+      where: {
+        followerId: currentUserId,
+        followingId: { in: users.map((user) => user.id) },
+      },
+      select: { followingId: true },
+    });
+
+    const followingIds = new Set(follows.map((item) => item.followingId));
+    return users.map((user) => ({
+      ...user,
+      isFollowing: followingIds.has(user.id),
+    }));
   }
 
   async findById(id: string): Promise<PublicUser> {

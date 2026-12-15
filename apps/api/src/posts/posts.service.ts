@@ -62,15 +62,43 @@ export class PostsService {
   ): Promise<PaginatedPostsResult> {
     const limit = query.limit ?? 10;
     const username = query.username?.trim().toLowerCase();
+    const search = query.search?.trim();
+
+    if (query.feed === 'following' && !currentUserId) {
+      return { items: [], nextCursor: null, hasMore: false };
+    }
+
+    const conditions: Prisma.PostWhereInput[] = [];
+
+    if (username) {
+      conditions.push({ author: { username } });
+    } else if (query.feed === 'following' && currentUserId) {
+      // Incluye tus propias publicaciones y las de cuentas que sigues
+      conditions.push({
+        author: {
+          OR: [
+            { id: currentUserId },
+            { followers: { some: { followerId: currentUserId } } },
+          ],
+        },
+      });
+    }
+
+    if (search) {
+      conditions.push({
+        OR: [
+          { caption: { contains: search, mode: 'insensitive' } },
+          { location: { contains: search, mode: 'insensitive' } },
+          { author: { username: { contains: search, mode: 'insensitive' } } },
+        ],
+      });
+    }
+
+    const where: Prisma.PostWhereInput | undefined =
+      conditions.length > 0 ? { AND: conditions } : undefined;
 
     const rows = (await this.prisma.post.findMany({
-      where: username
-        ? {
-            author: {
-              username,
-            },
-          }
-        : undefined,
+      where,
       take: limit + 1,
       ...(query.cursor
         ? {
