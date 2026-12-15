@@ -1,19 +1,11 @@
 import Link from 'next/link';
 import { Users } from 'lucide-react';
-import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { SessionBanner } from '@/features/auth/components/SessionBanner';
 import { ApiHealthCard } from '@/features/health/ApiHealthCard';
 import { FeedView } from '@/features/posts/components/FeedView';
-
-const STORY_PREVIEWS = [
-  { username: 'tu_historia', hasStory: true, seen: false },
-  { username: 'nestjs_dev', hasStory: true, seen: false },
-  { username: 'nextjs_ui', hasStory: true, seen: false },
-  { username: 'supabase_db', hasStory: true, seen: true },
-  { username: 'tailwind_css', hasStory: true, seen: true },
-];
+import { StoryTray } from '@/features/stories/components/StoryTray';
 
 const ROADMAP_PHASES = [
   {
@@ -49,37 +41,15 @@ const ROADMAP_PHASES = [
   {
     phase: 'Fase 6',
     title: 'Stories 24h y vista tipo Instagram',
-    done: false,
+    done: true,
   },
 ];
 
 export default function HomePage() {
   return (
     <div className="space-y-6">
-      {/* Tira de Stories reutilizando Avatar + StoryRing */}
-      <Card className="px-4 py-4 overflow-x-auto">
-        <div
-          aria-label="Vista previa de Stories"
-          className="flex items-center gap-5 min-w-max"
-        >
-          {STORY_PREVIEWS.map((story) => (
-            <div
-              key={story.username}
-              className="flex flex-col items-center gap-1.5"
-            >
-              <Avatar
-                username={story.username}
-                size="lg"
-                hasStory={story.hasStory}
-                storySeen={story.seen}
-              />
-              <span className="text-xs text-ig-muted max-w-[68px] truncate">
-                {story.username}
-              </span>
-            </div>
-          ))}
-        </div>
-      </Card>
+      {/* Carrusel real de Stories 24h */}
+      <StoryTray />
 
       {/* Estado de sesión JWT actual */}
       <SessionBanner />
