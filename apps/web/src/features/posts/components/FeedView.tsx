@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Camera, PlusSquare } from 'lucide-react';
+import { Camera, PlusSquare, Users } from 'lucide-react';
 import { ActionButton } from '@/components/ui/ActionButton';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -20,12 +20,15 @@ import { PostCard } from './PostCard';
 
 const PAGE_LIMIT = 10;
 
+type FeedMode = 'all' | 'following';
+
 /**
- * Feed principal de Instagram con paginación por cursor, creación, edición,
- * borrado, Likes optimistas, Guardados y modal de Comentarios.
+ * Feed principal de Instagram con paginación por cursor, pestañas Para ti / Siguiendo,
+ * creación, edición, borrado, Likes optimistas, Guardados y modal de Comentarios.
  */
 export function FeedView() {
   const { user: currentUser, isAuthenticated } = useAuth();
+  const [feedMode, setFeedMode] = useState<FeedMode>('all');
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -44,12 +47,14 @@ export function FeedView() {
       onError: setErrors,
     });
 
+  const activeFeed: FeedMode = isAuthenticated ? feedMode : 'all';
+
   const loadInitialFeed = useCallback(async () => {
     setLoading(true);
     setErrors([]);
 
     try {
-      const page = await getPosts({ limit: PAGE_LIMIT });
+      const page = await getPosts({ limit: PAGE_LIMIT, feed: activeFeed });
       setPosts(page.items);
       setNextCursor(page.nextCursor);
       setHasMore(page.hasMore);
@@ -58,7 +63,7 @@ export function FeedView() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeFeed]);
 
   useEffect(() => {
     void loadInitialFeed();
@@ -69,7 +74,11 @@ export function FeedView() {
     setLoadingMore(true);
 
     try {
-      const page = await getPosts({ cursor: nextCursor, limit: PAGE_LIMIT });
+      const page = await getPosts({
+        cursor: nextCursor,
+        limit: PAGE_LIMIT,
+        feed: activeFeed,
+      });
       setPosts((prev) => [...prev, ...page.items]);
       setNextCursor(page.nextCursor);
       setHasMore(page.hasMore);
@@ -106,31 +115,52 @@ export function FeedView() {
 
   return (
     <div className="space-y-5">
-      <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-bold text-ig-text">Feed de Instagram</h2>
-          <p className="text-xs text-ig-muted">
-            Publicaciones reales con Likes (#FF3040), Comentarios y Guardados.
-          </p>
+      <Card className="p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-ig-text">Feed de Instagram</h2>
+            <p className="text-xs text-ig-muted">
+              Publicaciones reales con Likes (#FF3040), Comentarios y Guardados.
+            </p>
+          </div>
+
+          {isAuthenticated ? (
+            <ActionButton
+              variant="primary"
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+            >
+              <PlusSquare className="h-4 w-4" />
+              Crear publicación
+            </ActionButton>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-ig-accent hover:bg-ig-accent-hover text-white transition-colors"
+            >
+              <PlusSquare className="h-4 w-4" />
+              Entrar para publicar
+            </Link>
+          )}
         </div>
 
-        {isAuthenticated ? (
-          <ActionButton
-            variant="primary"
-            size="sm"
-            onClick={() => setCreateOpen(true)}
-          >
-            <PlusSquare className="h-4 w-4" />
-            Crear publicación
-          </ActionButton>
-        ) : (
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-ig-accent hover:bg-ig-accent-hover text-white transition-colors"
-          >
-            <PlusSquare className="h-4 w-4" />
-            Entrar para publicar
-          </Link>
+        {isAuthenticated && (
+          <div className="flex items-center gap-2 pt-2 border-t border-ig-border">
+            <ActionButton
+              variant={activeFeed === 'all' ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setFeedMode('all')}
+            >
+              Para ti
+            </ActionButton>
+            <ActionButton
+              variant={activeFeed === 'following' ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setFeedMode('following')}
+            >
+              Siguiendo
+            </ActionButton>
+          </div>
         )}
       </Card>
 
@@ -141,30 +171,54 @@ export function FeedView() {
           <Spinner size="md" label="Cargando publicaciones..." />
         </Card>
       ) : posts.length === 0 ? (
-        <EmptyState
-          icon={Camera}
-          title="Aún no hay publicaciones"
-          description="Sube la primera foto para probar Multer FileInterceptor, Likes, Comentarios y Guardados."
-          action={
-            isAuthenticated ? (
-              <ActionButton
-                variant="primary"
-                size="sm"
-                onClick={() => setCreateOpen(true)}
-              >
-                <PlusSquare className="h-4 w-4" />
-                Subir primera foto
-              </ActionButton>
-            ) : (
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-ig-accent hover:bg-ig-accent-hover text-white transition-colors"
-              >
-                Iniciar sesión para publicar
-              </Link>
-            )
-          }
-        />
+        activeFeed === 'following' ? (
+          <EmptyState
+            icon={Users}
+            title="Tu feed Siguiendo está vacío"
+            description="Sigue a otras cuentas para ver sus publicaciones aquí, o explora todo el contenido."
+            action={
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Link
+                  href="/users"
+                  className="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg bg-ig-accent hover:bg-ig-accent-hover text-white transition-colors"
+                >
+                  Buscar cuentas
+                </Link>
+                <Link
+                  href="/explore"
+                  className="inline-flex items-center px-3 py-1.5 text-xs font-semibold rounded-lg border border-ig-border bg-ig-hover hover:bg-ig-border text-ig-text transition-colors"
+                >
+                  Ir a Explorar
+                </Link>
+              </div>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={Camera}
+            title="Aún no hay publicaciones"
+            description="Sube la primera foto para probar Multer FileInterceptor, Likes, Comentarios y Guardados."
+            action={
+              isAuthenticated ? (
+                <ActionButton
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setCreateOpen(true)}
+                >
+                  <PlusSquare className="h-4 w-4" />
+                  Subir primera foto
+                </ActionButton>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-ig-accent hover:bg-ig-accent-hover text-white transition-colors"
+                >
+                  Iniciar sesión para publicar
+                </Link>
+              )
+            }
+          />
+        )
       ) : (
         <div className="space-y-5">
           {posts.map((post) => (

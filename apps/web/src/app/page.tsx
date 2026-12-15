@@ -44,7 +44,7 @@ const ROADMAP_PHASES = [
   {
     phase: 'Fase 5',
     title: 'Seguidores, Perfil completo y Búsqueda',
-    done: false,
+    done: true,
   },
   {
     phase: 'Fase 6',

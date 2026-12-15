@@ -9,6 +9,10 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { FormErrorAlert } from '@/components/ui/FormErrorAlert';
 import { Spinner } from '@/components/ui/Spinner';
 import { useAuth } from '@/features/auth/AuthContext';
+import {
+  FollowListModal,
+  type FollowListMode,
+} from '@/features/follows/components/FollowListModal';
 import { CommentsModal } from '@/features/posts/components/CommentsModal';
 import { EditPostModal } from '@/features/posts/components/EditPostModal';
 import { PostDetailModal } from '@/features/posts/components/PostDetailModal';
@@ -47,6 +51,9 @@ export default function UserProfilePage() {
   const [selectedPost, setSelectedPost] = useState<PostItem | null>(null);
   const [editingPost, setEditingPost] = useState<PostItem | null>(null);
   const [commentsPost, setCommentsPost] = useState<PostItem | null>(null);
+  const [followModalMode, setFollowModalMode] = useState<FollowListMode | null>(
+    null,
+  );
   const [deletingPost, setDeletingPost] = useState(false);
 
   const isOwnProfile = Boolean(user && currentUser?.id === user.id);
@@ -183,6 +190,7 @@ export default function UserProfilePage() {
             postsCount={posts.length}
             canEdit={isOwnProfile}
             onEdit={() => setEditOpen(true)}
+            onOpenFollowList={(mode) => setFollowModalMode(mode)}
           />
 
           <FormErrorAlert errors={postErrors} />
@@ -294,6 +302,17 @@ export default function UserProfilePage() {
             post={commentsPost}
             onClose={() => setCommentsPost(null)}
             onCountChange={adjustCommentsCount}
+          />
+
+          <FollowListModal
+            username={user.username}
+            mode={followModalMode}
+            onClose={() => setFollowModalMode(null)}
+            onFollowChanged={() => {
+              void getUserByUsername(user.username)
+                .then(setUser)
+                .catch(() => {});
+            }}
           />
         </>
       )}

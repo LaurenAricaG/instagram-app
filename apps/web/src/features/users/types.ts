@@ -8,8 +8,11 @@ export interface UserProfile {
   website: string | null;
   createdAt: string;
   updatedAt: string;
+  isFollowing?: boolean;
   _count?: {
     posts: number;
+    followers?: number;
+    following?: number;
   };
 }
 

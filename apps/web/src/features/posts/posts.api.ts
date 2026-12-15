@@ -12,6 +12,8 @@ export interface GetPostsParams {
   cursor?: string;
   limit?: number;
   username?: string;
+  feed?: 'all' | 'following';
+  search?: string;
 }
 
 export function getPosts(
@@ -21,6 +23,8 @@ export function getPosts(
   if (params?.cursor) search.set('cursor', params.cursor);
   if (params?.limit) search.set('limit', String(params.limit));
   if (params?.username) search.set('username', params.username);
+  if (params?.feed) search.set('feed', params.feed);
+  if (params?.search?.trim()) search.set('search', params.search.trim());
 
   const qs = search.toString();
   return apiFetch<PaginatedPostsResponse>(qs ? `/posts?${qs}` : '/posts');
