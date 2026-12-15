@@ -21,6 +21,7 @@ async function bootstrap() {
   // Asegura la carpeta de uploads locales y la expone públicamente en /uploads/
   const uploadsDir = join(process.cwd(), 'uploads');
   mkdirSync(join(uploadsDir, 'posts'), { recursive: true });
+  mkdirSync(join(uploadsDir, 'stories'), { recursive: true });
   app.useStaticAssets(uploadsDir, { prefix: '/uploads/' });
 
   // Todas las rutas del backend empezarán con /api (ej: /api/health, /api/users, /api/posts)
@@ -50,7 +51,7 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Instagram Clone API')
     .setDescription('API de práctica construida con NestJS + Prisma + Supabase')
-    .setVersion('0.6.0')
+    .setVersion('0.7.0')
     .addBearerAuth()
     .build();
 

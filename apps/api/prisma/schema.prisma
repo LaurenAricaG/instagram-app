@@ -21,9 +21,11 @@ model User {
   likes        Like[]
   bookmarks    Bookmark[]
   comments     Comment[]
-  following    Follow[]   @relation("UserFollowing")
-  followers    Follow[]   @relation("UserFollowers")
-  createdAt    DateTime   @default(now())
+  following    Follow[]    @relation("UserFollowing")
+  followers    Follow[]    @relation("UserFollowers")
+  stories      Story[]
+  storyViews   StoryView[]
+  createdAt    DateTime    @default(now())
   updatedAt    DateTime   @updatedAt
 
   @@map("users")
@@ -99,4 +101,32 @@ model Follow {
   @@index([followingId])
   @@index([followerId])
   @@map("follows")
+}
+
+model Story {
+  id        String      @id @default(cuid())
+  imageUrl  String
+  caption   String?     @db.VarChar(200)
+  authorId  String
+  author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  views     StoryView[]
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+
+  @@index([expiresAt])
+  @@index([authorId, expiresAt])
+  @@map("stories")
+}
+
+model StoryView {
+  id       String   @id @default(cuid())
+  storyId  String
+  viewerId String
+  story    Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer   User     @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+  viewedAt DateTime @default(now())
+
+  @@unique([storyId, viewerId])
+  @@index([viewerId])
+  @@map("story_views")
 }
