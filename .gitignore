@@ -17,8 +17,11 @@ build/
 *.log
 npm-debug.log*
 pnpm-debug.log*
-.tsbuildinfo
+*.tsbuildinfo
 coverage/
+
+# Local uploads
+apps/api/uploads/
 
 # OS & Editors
 .DS_Store

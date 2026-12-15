@@ -1,11 +1,14 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { mkdirSync } from 'fs';
+import { join } from 'path';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const logger = new Logger('Bootstrap');
 
   const configService = app.get(ConfigService);
@@ -15,7 +18,12 @@ async function bootstrap() {
     'http://localhost:3000',
   );
 
-  // Todas las rutas del backend empezarán con /api (ej: /api/health, /api/users)
+  // Asegura la carpeta de uploads locales y la expone públicamente en /uploads/
+  const uploadsDir = join(process.cwd(), 'uploads');
+  mkdirSync(join(uploadsDir, 'posts'), { recursive: true });
+  app.useStaticAssets(uploadsDir, { prefix: '/uploads/' });
+
+  // Todas las rutas del backend empezarán con /api (ej: /api/health, /api/users, /api/posts)
   app.setGlobalPrefix('api');
 
   /**
@@ -42,7 +50,7 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Instagram Clone API')
     .setDescription('API de práctica construida con NestJS + Prisma + Supabase')
-    .setVersion('0.3.0')
+    .setVersion('0.4.0')
     .addBearerAuth()
     .build();
 

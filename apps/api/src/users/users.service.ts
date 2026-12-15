@@ -21,6 +21,11 @@ export const PUBLIC_USER_SELECT = {
   website: true,
   createdAt: true,
   updatedAt: true,
+  _count: {
+    select: {
+      posts: true,
+    },
+  },
 } satisfies Prisma.UserSelect;
 
 export type PublicUser = Prisma.UserGetPayload<{
