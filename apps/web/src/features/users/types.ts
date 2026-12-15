@@ -8,6 +8,9 @@ export interface UserProfile {
   website: string | null;
   createdAt: string;
   updatedAt: string;
+  _count?: {
+    posts: number;
+  };
 }
 
 export interface CreateUserInput {

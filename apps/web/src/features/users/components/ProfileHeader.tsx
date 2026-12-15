@@ -6,24 +6,28 @@ import type { UserProfile } from '../types';
 
 interface ProfileHeaderProps {
   user: UserProfile;
+  postsCount?: number;
   canEdit?: boolean;
   onEdit: () => void;
 }
 
-const PROFILE_STATS = [
-  { label: 'publicaciones', value: 0 },
-  { label: 'seguidores', value: 0 },
-  { label: 'seguidos', value: 0 },
-];
-
 /**
- * Cabecera de perfil estilo Instagram con Avatar XL, contadores y bio.
+ * Cabecera de perfil estilo Instagram con Avatar XL, contadores reales y bio.
  */
 export function ProfileHeader({
   user,
+  postsCount,
   canEdit = false,
   onEdit,
 }: ProfileHeaderProps) {
+  const realPostsCount = postsCount ?? user._count?.posts ?? 0;
+
+  const stats = [
+    { label: 'publicaciones', value: realPostsCount },
+    { label: 'seguidores', value: 0 },
+    { label: 'seguidos', value: 0 },
+  ];
+
   return (
     <Card className="p-6">
       <div className="flex flex-col sm:flex-row sm:items-start gap-6">
@@ -50,7 +54,7 @@ export function ProfileHeader({
           </div>
 
           <ul className="flex items-center gap-6 text-sm">
-            {PROFILE_STATS.map((stat) => (
+            {stats.map((stat) => (
               <li key={stat.label} className="flex items-center gap-1.5">
                 <span className="font-semibold text-ig-text">{stat.value}</span>
                 <span className="text-ig-muted">{stat.label}</span>
