@@ -38,9 +38,9 @@ export const APP_NAV_ITEMS: AppNavItem[] = [
   {
     id: 'explore',
     label: 'Explorar',
-    href: '/?tab=explore',
+    href: '/explore',
     icon: Compass,
-    mobileVisible: false,
+    mobileVisible: true,
   },
   {
     id: 'create',

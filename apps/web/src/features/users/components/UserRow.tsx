@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Pencil, Trash2 } from 'lucide-react';
 import { ActionButton } from '@/components/ui/ActionButton';
 import { Avatar } from '@/components/ui/Avatar';
+import { FollowButton } from '@/features/follows/components/FollowButton';
 import type { UserProfile } from '../types';
 
 interface UserRowProps {
@@ -16,7 +17,7 @@ interface UserRowProps {
 
 /**
  * Fila reutilizable de usuario estilo lista de cuentas de Instagram.
- * Solo muestra Editar/Eliminar cuando el usuario autenticado es el dueño.
+ * Muestra Editar/Eliminar al dueño y FollowButton para otras cuentas.
  */
 export function UserRow({
   user,
@@ -51,6 +52,12 @@ export function UserRow({
       </Link>
 
       <div className="flex items-center gap-1.5 shrink-0">
+        {!canManage && (
+          <FollowButton
+            username={user.username}
+            initialFollowing={Boolean(user.isFollowing)}
+          />
+        )}
         <Link
           href={`/u/${user.username}`}
           className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-ig-hover hover:bg-ig-border text-ig-text transition-colors"

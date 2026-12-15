@@ -19,9 +19,10 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { PublicUser, UsersService } from './users.service';
+import { EnrichedUser, PublicUser, UsersService } from './users.service';
 
 /**
  * Controlador REST para gestionar perfiles de usuario (/api/users).
@@ -32,6 +33,8 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Lista usuarios o filtra por búsqueda (?search=)' })
   @ApiQuery({
     name: 'search',
@@ -39,16 +42,24 @@ export class UsersController {
     description: 'Texto para buscar por username o nombre completo',
   })
   @ApiResponse({ status: 200, description: 'Lista de usuarios públicos.' })
-  findAll(@Query('search') search?: string): Promise<PublicUser[]> {
-    return this.usersService.findAll(search);
+  findAll(
+    @CurrentUser() currentUser: PublicUser | null,
+    @Query('search') search?: string,
+  ): Promise<EnrichedUser[]> {
+    return this.usersService.findAll(search, currentUser?.id);
   }
 
   @Get(':username')
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Obtiene el perfil público por username' })
   @ApiResponse({ status: 200, description: 'Perfil del usuario.' })
   @ApiResponse({ status: 404, description: 'Usuario no encontrado.' })
-  findByUsername(@Param('username') username: string): Promise<PublicUser> {
-    return this.usersService.findByUsername(username);
+  findByUsername(
+    @Param('username') username: string,
+    @CurrentUser() currentUser: PublicUser | null,
+  ): Promise<EnrichedUser> {
+    return this.usersService.findByUsername(username, currentUser?.id);
   }
 
   @Post()

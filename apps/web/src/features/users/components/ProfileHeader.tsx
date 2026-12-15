@@ -1,7 +1,12 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import { ExternalLink, Pencil } from 'lucide-react';
 import { ActionButton } from '@/components/ui/ActionButton';
 import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
+import { FollowButton } from '@/features/follows/components/FollowButton';
+import type { FollowListMode } from '@/features/follows/components/FollowListModal';
 import type { UserProfile } from '../types';
 
 interface ProfileHeaderProps {
@@ -9,24 +14,29 @@ interface ProfileHeaderProps {
   postsCount?: number;
   canEdit?: boolean;
   onEdit: () => void;
+  onOpenFollowList?: (mode: FollowListMode) => void;
 }
 
 /**
- * Cabecera de perfil estilo Instagram con Avatar XL, contadores reales y bio.
+ * Cabecera de perfil estilo Instagram con Avatar XL, contadores reales,
+ * FollowButton para otros perfiles y bio.
  */
 export function ProfileHeader({
   user,
   postsCount,
   canEdit = false,
   onEdit,
+  onOpenFollowList,
 }: ProfileHeaderProps) {
   const realPostsCount = postsCount ?? user._count?.posts ?? 0;
+  const [followersCount, setFollowersCount] = useState(
+    user._count?.followers ?? 0,
+  );
+  const followingCount = user._count?.following ?? 0;
 
-  const stats = [
-    { label: 'publicaciones', value: realPostsCount },
-    { label: 'seguidores', value: 0 },
-    { label: 'seguidos', value: 0 },
-  ];
+  useEffect(() => {
+    setFollowersCount(user._count?.followers ?? 0);
+  }, [user._count?.followers]);
 
   return (
     <Card className="p-6">
@@ -45,21 +55,53 @@ export function ProfileHeader({
             <h1 className="text-xl font-normal text-ig-text">
               @{user.username}
             </h1>
-            {canEdit && (
+            {canEdit ? (
               <ActionButton variant="secondary" size="sm" onClick={onEdit}>
                 <Pencil className="h-3.5 w-3.5" />
                 Editar perfil
               </ActionButton>
+            ) : (
+              <FollowButton
+                username={user.username}
+                initialFollowing={Boolean(user.isFollowing)}
+                onToggle={(res) => setFollowersCount(res.followersCount)}
+              />
             )}
           </div>
 
           <ul className="flex items-center gap-6 text-sm">
-            {stats.map((stat) => (
-              <li key={stat.label} className="flex items-center gap-1.5">
-                <span className="font-semibold text-ig-text">{stat.value}</span>
-                <span className="text-ig-muted">{stat.label}</span>
-              </li>
-            ))}
+            <li className="flex items-center gap-1.5">
+              <span className="font-semibold text-ig-text">
+                {realPostsCount}
+              </span>
+              <span className="text-ig-muted">publicaciones</span>
+            </li>
+
+            <li>
+              <button
+                type="button"
+                onClick={() => onOpenFollowList?.('followers')}
+                className="flex items-center gap-1.5 hover:opacity-75 transition-opacity cursor-pointer"
+              >
+                <span className="font-semibold text-ig-text">
+                  {followersCount}
+                </span>
+                <span className="text-ig-muted">seguidores</span>
+              </button>
+            </li>
+
+            <li>
+              <button
+                type="button"
+                onClick={() => onOpenFollowList?.('following')}
+                className="flex items-center gap-1.5 hover:opacity-75 transition-opacity cursor-pointer"
+              >
+                <span className="font-semibold text-ig-text">
+                  {followingCount}
+                </span>
+                <span className="text-ig-muted">seguidos</span>
+              </button>
+            </li>
           </ul>
 
           <div className="space-y-1 text-sm">
