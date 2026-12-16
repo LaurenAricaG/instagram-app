@@ -5,6 +5,7 @@ import { InstagramWordmark } from '@/components/ui/InstagramWordmark';
 import { NavItem } from '@/components/ui/NavItem';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { AccountMenu } from '@/features/auth/components/AccountMenu';
+import { useNotifications } from '@/features/notifications/NotificationsContext';
 import { APP_NAV_ITEMS, isNavItemActive } from './nav-items';
 
 /**
@@ -12,6 +13,7 @@ import { APP_NAV_ITEMS, isNavItemActive } from './nav-items';
  */
 export function Sidebar() {
   const pathname = usePathname();
+  const { unreadCount } = useNotifications();
 
   return (
     <aside className="hidden md:flex md:flex-col md:justify-between md:w-60 lg:w-64 shrink-0 border-r border-ig-border bg-ig-primary px-3 py-6 sticky top-0 h-screen">
@@ -28,6 +30,9 @@ export function Sidebar() {
               href={item.href}
               icon={item.icon}
               active={isNavItemActive(pathname, item)}
+              badgeCount={
+                item.id === 'notifications' ? unreadCount : undefined
+              }
             />
           ))}
         </nav>

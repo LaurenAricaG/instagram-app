@@ -51,7 +51,7 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Instagram Clone API')
     .setDescription('API de práctica construida con NestJS + Prisma + Supabase')
-    .setVersion('0.7.0')
+    .setVersion('1.0.0')
     .addBearerAuth()
     .build();
 

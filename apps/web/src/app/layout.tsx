@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { AuthProvider } from '@/features/auth/AuthContext';
+import { NotificationsProvider } from '@/features/notifications/NotificationsContext';
+import { NotificationToast } from '@/features/notifications/components/NotificationToast';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -19,7 +21,10 @@ export default function RootLayout({
     <html lang="es" suppressHydrationWarning>
       <body className="antialiased">
         <AuthProvider>
-          <AppShell>{children}</AppShell>
+          <NotificationsProvider>
+            <AppShell>{children}</AppShell>
+            <NotificationToast />
+          </NotificationsProvider>
         </AuthProvider>
       </body>
     </html>

@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { NavItem } from '@/components/ui/NavItem';
+import { useNotifications } from '@/features/notifications/NotificationsContext';
 import { APP_NAV_ITEMS, isNavItemActive } from './nav-items';
 
 /**
@@ -9,6 +10,7 @@ import { APP_NAV_ITEMS, isNavItemActive } from './nav-items';
  */
 export function MobileBottomNav() {
   const pathname = usePathname();
+  const { unreadCount } = useNotifications();
   const mobileItems = APP_NAV_ITEMS.filter((item) => item.mobileVisible);
 
   return (
@@ -23,6 +25,7 @@ export function MobileBottomNav() {
           href={item.href}
           icon={item.icon}
           active={isNavItemActive(pathname, item)}
+          badgeCount={item.id === 'notifications' ? unreadCount : undefined}
           compact
         />
       ))}

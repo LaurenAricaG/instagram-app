@@ -7,9 +7,10 @@ Proyecto práctico para aprender **NestJS** paso a paso mientras construimos una
 ## Stack Tecnológico
 
 - **Monorepo**: `pnpm` workspaces (`apps/api`, `apps/web`)
-- **Backend**: NestJS + TypeScript + Swagger (`http://localhost:3001/api/docs`)
+- **Backend**: NestJS + TypeScript + Prisma + WebSockets (Socket.IO) + Swagger (`http://localhost:3001/api/docs`)
 - **Frontend**: Next.js + React + Tailwind CSS (`http://localhost:3000`)
-- **Base de datos**: Supabase PostgreSQL + Prisma (desde Fase 1)
+- **Base de datos**: Supabase PostgreSQL + Prisma
+- **Testing**: Jest (`@nestjs/testing`)
 
 ---
 
@@ -19,8 +20,14 @@ Proyecto práctico para aprender **NestJS** paso a paso mientras construimos una
 # 1. Instalar dependencias de todo el monorepo
 pnpm install
 
-# 2. Levantar API (NestJS) y Web (Next.js) en paralelo
+# 2. Aplicar migraciones de Prisma en Supabase
+pnpm db:migrate
+
+# 3. Levantar API (NestJS) y Web (Next.js) en paralelo
 pnpm dev
+
+# 4. Ejecutar tests unitarios de NestJS
+pnpm test
 ```
 
 URLs locales:
@@ -49,6 +56,7 @@ Ciclo por cada fase:
    git checkout main
    git pull origin main
    git checkout dev
+   git merge main
    ```
 
 ---
@@ -56,10 +64,10 @@ Ciclo por cada fase:
 ## Roadmap de Aprendizaje
 
 - [x] **Fase 0**: Git, monorepo `pnpm`, NestJS base + Swagger, Next.js + tema Instagram componentizado
-- [ ] **Fase 1**: Supabase + Prisma + `UsersModule` (Módulos, DI, DTOs y ValidationPipe)
-- [ ] **Fase 2**: `AuthModule` (bcrypt, JWT, Guards y `@CurrentUser()`)
-- [ ] **Fase 3**: `PostsModule` (Subida de imágenes, Interceptors y Feed)
-- [ ] **Fase 4**: Likes, Comentarios y Guardados (relaciones N:M y llaves compuestas)
-- [ ] **Fase 5**: Seguidores, Perfil completo y Búsqueda (`FollowsModule`)
-- [ ] **Fase 6**: Stories 24h (`StoriesModule`)
-- [ ] **Fase 7**: Extra — WebSockets (notificaciones/chat) y tests en NestJS
+- [x] **Fase 1**: Supabase + Prisma + `UsersModule` (Módulos, DI, DTOs y ValidationPipe)
+- [x] **Fase 2**: `AuthModule` (`bcryptjs`, JWT, Guards y `@CurrentUser()`)
+- [x] **Fase 3**: `PostsModule` (Subida de imágenes, Interceptors y Feed)
+- [x] **Fase 4**: Likes, Comentarios y Guardados (relaciones N:M y llaves compuestas)
+- [x] **Fase 5**: Seguidores, Perfil completo y Búsqueda (`FollowsModule`)
+- [x] **Fase 6**: Stories 24h (`StoriesModule`) y lista de espectadores
+- [x] **Fase 7**: Extra — WebSockets (notificaciones en tiempo real) y tests unitarios en NestJS

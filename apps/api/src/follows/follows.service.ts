@@ -3,6 +3,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { NotificationType } from '@prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   EnrichedUser,
@@ -15,6 +17,7 @@ export class FollowsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly usersService: UsersService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   async toggleFollow(
@@ -56,11 +59,18 @@ export class FollowsService {
         },
       });
       following = true;
+      await this.notificationsService.notify({
+        type: NotificationType.FOLLOW,
+        recipientId: target.id,
+        actorId: followerId,
+      });
     }
 
     const followersCount = await this.prisma.follow.count({
       where: { followingId: target.id },
     });
+
+    this.notificationsService.emitFollowersUpdate(target.id, followersCount);
 
     return { following, followersCount };
   }
