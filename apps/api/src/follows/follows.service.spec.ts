@@ -17,7 +17,10 @@ describe('FollowsService', () => {
       count: jest.Mock;
     };
   };
-  let notificationsService: { notify: jest.Mock };
+  let notificationsService: {
+    notify: jest.Mock;
+    emitFollowersUpdate: jest.Mock;
+  };
 
   beforeEach(async () => {
     prisma = {
@@ -31,6 +34,7 @@ describe('FollowsService', () => {
     };
     notificationsService = {
       notify: jest.fn().mockResolvedValue(null),
+      emitFollowersUpdate: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -68,6 +72,10 @@ describe('FollowsService', () => {
       recipientId: 'u2',
       actorId: 'u1',
     });
+    expect(notificationsService.emitFollowersUpdate).toHaveBeenCalledWith(
+      'u2',
+      4,
+    );
     expect(res).toEqual({ following: true, followersCount: 4 });
   });
 });

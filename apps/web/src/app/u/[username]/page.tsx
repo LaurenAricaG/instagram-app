@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { FormErrorAlert } from '@/components/ui/FormErrorAlert';
 import { Spinner } from '@/components/ui/Spinner';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useNotifications } from '@/features/notifications/NotificationsContext';
 import {
   FollowListModal,
   type FollowListMode,
@@ -36,6 +37,7 @@ export default function UserProfilePage() {
   const params = useParams<{ username: string }>();
   const router = useRouter();
   const { user: currentUser, refreshUser } = useAuth();
+  const { liveFollowersUpdate } = useNotifications();
   const username = params?.username ?? '';
 
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -103,6 +105,21 @@ export default function UserProfilePage() {
   useEffect(() => {
     void loadProfile();
   }, [loadProfile, currentUser?.id]);
+
+  useEffect(() => {
+    if (!liveFollowersUpdate) return;
+    setUser((prev) => {
+      if (!prev || prev.id !== liveFollowersUpdate.userId) return prev;
+      return {
+        ...prev,
+        _count: {
+          posts: prev._count?.posts ?? 0,
+          following: prev._count?.following ?? 0,
+          followers: liveFollowersUpdate.followersCount,
+        },
+      };
+    });
+  }, [liveFollowersUpdate]);
 
   const handleSelectTab = async (tab: ProfileTab) => {
     setActiveTab(tab);

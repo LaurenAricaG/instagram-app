@@ -70,6 +70,8 @@ export class FollowsService {
       where: { followingId: target.id },
     });
 
+    this.notificationsService.emitFollowersUpdate(target.id, followersCount);
+
     return { following, followersCount };
   }
 

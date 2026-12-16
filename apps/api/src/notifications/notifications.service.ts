@@ -65,6 +65,13 @@ export class NotificationsService {
     return created;
   }
 
+  emitFollowersUpdate(recipientId: string, followersCount: number): void {
+    this.gateway.emitEventToUser(recipientId, 'profile:followers-updated', {
+      userId: recipientId,
+      followersCount,
+    });
+  }
+
   findForUser(userId: string): Promise<EnrichedNotification[]> {
     return this.prisma.notification.findMany({
       where: { recipientId: userId },

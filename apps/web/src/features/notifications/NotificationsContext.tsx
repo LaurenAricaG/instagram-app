@@ -20,11 +20,17 @@ import {
 } from './notifications.api';
 import type { NotificationItem } from './types';
 
+export interface LiveFollowersUpdate {
+  userId: string;
+  followersCount: number;
+}
+
 interface NotificationsContextValue {
   notifications: NotificationItem[];
   unreadCount: number;
   loading: boolean;
   latestToast: NotificationItem | null;
+  liveFollowersUpdate: LiveFollowersUpdate | null;
   refreshNotifications: () => Promise<void>;
   markRead: (id: string) => Promise<void>;
   markAllRead: () => Promise<void>;
@@ -36,7 +42,7 @@ const NotificationsContext = createContext<
 >(undefined);
 
 /**
- * Proveedor global de notificaciones en tiempo real con Socket.IO (/notifications).
+ * Proveedor global de notificaciones y eventos en tiempo real con Socket.IO (/notifications).
  */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { user, isAuthenticated } = useAuth();
@@ -44,11 +50,14 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [latestToast, setLatestToast] = useState<NotificationItem | null>(null);
+  const [liveFollowersUpdate, setLiveFollowersUpdate] =
+    useState<LiveFollowersUpdate | null>(null);
 
   const refreshNotifications = useCallback(async () => {
     if (!isAuthenticated) {
       setNotifications([]);
       setUnreadCount(0);
+      setLiveFollowersUpdate(null);
       return;
     }
 
@@ -91,6 +100,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       setLatestToast(incoming);
     });
 
+    socket.on(
+      'profile:followers-updated',
+      (payload: LiveFollowersUpdate) => {
+        setLiveFollowersUpdate(payload);
+      },
+    );
+
     return () => {
       socket.disconnect();
     };
@@ -125,6 +141,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         unreadCount,
         loading,
         latestToast,
+        liveFollowersUpdate,
         refreshNotifications,
         markRead,
         markAllRead,

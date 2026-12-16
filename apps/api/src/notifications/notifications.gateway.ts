@@ -53,8 +53,12 @@ export class NotificationsGateway
   }
 
   emitToUser(userId: string, payload: unknown): void {
+    this.emitEventToUser(userId, 'notification:new', payload);
+  }
+
+  emitEventToUser(userId: string, event: string, payload: unknown): void {
     if (!this.server) return;
-    this.server.to(this.getUserRoom(userId)).emit('notification:new', payload);
+    this.server.to(this.getUserRoom(userId)).emit(event, payload);
   }
 
   private getUserRoom(userId: string): string {
